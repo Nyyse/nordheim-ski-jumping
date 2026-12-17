@@ -2,6 +2,57 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 17 December 2026 · Giant slalom weight, speed and powder
+
+Feedback: the giant slalom felt floaty, the snow was not powdery, the racer had no weight, the camera follow was odd, and it needed more speed and more sense of speed. Ski jumping snow needed a little polish.
+
+### Handling (slalom.js)
+
+- All tuning lives in `GS.HANDLE` (`center .55, respond 19, edge 20, grip 24, gripLoad 7, friction .16, drag .0056, tuckDrag .0034, skid 6, carve .012`).
+- **No more rails.** The pull back to the fall line was 1.56 and capped full edge at about 29° off the fall line, after which the turn stalled. It is now .55 and fades further while an edge is held, so a held edge keeps carving (1.08 rad after one second at 22 m/s, was 0.5).
+- **Weight.** Skidding scrubs speed quadratically (`skid·slip²`), while a clean carve keeps almost all of it. Less rolling friction and air drag, and more grip for a loaded edge, let a clean line run faster.
+- **Speed.** The autopilot line averages 24.7 m/s (89 km/h, was 79) and peaks near 106 km/h. A clean run takes about 0:55 (was 1:03), and the rival field finishes in 0:55 to 1:01. The speed cap is 42 m/s.
+- **Knoll.** It is softened so the faster approach still gives a single hop of about 0.58 s.
+- **Rivals.** `autopilot` is now a heading controller: it points the skis at a spot inside the turning pole, switches to the next gate a moment early, and leads course bends (`PILOT={early:.35,inside:.3,gain:3.5,damp:.2,lead:.6,vmax:31,brake:16}`). A grid search kept all 24 rival runs finishing.
+- **Smooth drawing.** Physics stays at a fixed 120 Hz. `GS.between(run,alpha)` blends position, yaw, bank, speed and load between the last two ticks, so 90 and 120 Hz phones no longer judder. race.js draws through that view.
+
+### Camera (piste.js draw)
+
+- A world-space chase camera replaces the one locked to the centreline. It sits behind the skier's blended travel direction (42% skier heading, 58% course heading), with that direction smoothed so the camera swings out a beat late through each turn.
+- Critically damped springs follow the skier, firm sideways and softer vertically, so bumps and compressions read as weight.
+- At speed the camera tightens: distance 4.7 to 3.25 m, height 1.8 to 1.2 m above the snow under it, and a wider field of view (46° to about 61°).
+- The aim point dips with the slope ahead, keeping the skier in the lower third on steep pitches.
+- Snow chatter shake grows with speed, skidding and landings, and the camera rolls with the skier's lean. Reduced motion keeps a calm, fixed camera.
+
+### Weight in the skier (piste.js pose)
+
+- Body lean comes from the real lateral load, `atan(speed·turnRate/g)`, capped at about 49°. The legs incline fully while the upper body angulates at 42% of that.
+- Vertical acceleration from the terrain squashes the legs, compressing quickly and recovering slowly.
+- Skis sit 1 to 2 cm into groomed snow and deeper off the piste. A soft contact shadow under the skier fades with height in the air. A small high-frequency chatter runs through the body at speed.
+
+### Powder
+
+- **Spray.** Spray is now a custom point shader with per-grain size and alpha, lit from above with a blue shaded side, so it reads on white snow. Most grains are fine, with a few chunky ones. Spawning is about 30% denser and grains live longer. Caps are 1,100 grains on phones and 1,600 on desktop.
+- **Powder clouds.** `makePuff()` draws a lit cloud texture with a cool shaded underside, and a sprite pool holds the clouds (26 on phones, 44 on desktop). Clouds hang behind loaded, skidding or off-piste skis and swell for 1 to 2 s. A ring of clouds bursts out on every landing. Clouds fade as they near the camera so they never wash out the view.
+- **Chunks.** Snow chunks are lighter, with emissive fill, so they no longer read as rocks in shade.
+
+### Ski jumping snow
+
+- A ring of powder clouds blooms at touchdown and grows with impact. Braking in the outrun keeps throwing clouds.
+- Landing spray lives longer, and the snow chunks are lighter. Physics, scoring and camera are unchanged.
+
+### Testing
+
+- `slalom-test.cjs` adds handling checks: a held edge passes 0.9 rad in one second, a partial edge carves while a full edge skids at speed, and the skid costs speed.
+- `gs-speed-test.cjs` now changes the live run behind the smoothed view, and expects a field of view above 56°.
+- All tests pass. The two-run browser race totals 1:48.33 (was 2:04.67) on Chrome and WebKit. On a phone viewport, `gs-carve.cjs` measured about 280,000 triangles and 170 draw calls.
+- No C++ or Blender work was needed. All changes are runtime code and shaders.
+
+### Next work
+
+- Playtest on a phone: whether the self-centring at .55 is too loose for touch sticks (raise `GS.HANDLE.center` if so), and whether the gully lean looks too deep.
+- Consider an assist slider that blends `center` between .55 and 1.2.
+
 ## 17 December 2026 · Pick your game
 
 The root URL now opens a home screen instead of ski jumping. It shows one card per registered event, built from `Winter.register`, so a new event appears there automatically.
