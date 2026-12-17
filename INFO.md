@@ -2,6 +2,39 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 17 December 2026 · The real piste, calmer camera, no wallhack
+
+Feedback: the camera shake was too much, the skier sometimes clipped into the snow, the snow looked like a flat object with no texture or depth, and the hill showed elevation changes "like a wallhack" (blue edge lines, and the course visible through hills).
+
+### Root cause: the piste was drawn upside down
+
+- The detailed course strips (`makeStrips`) were wound so every triangle faced down. From above, back-face culling hid the whole piste. Players actually saw the coarse background terrain (32 to 44 m flat triangles) that sat 1.4 m underneath, pushed behind by a depth offset. That is why the snow looked flat: none of the snow shader's corduroy, ruts, grain or glints ever reached the screen.
+- The strips only showed where they were seen from below, on hillsides rising beyond the course. They were lit from underneath in navy, which traced the course through the hills: the wallhack and the blue slabs. The depth offset on the terrain added to it, because at grazing angles over crests it let piste behind a crest win.
+- The coarse terrain triangles also stood above the real surface in places, which made the skier look like they were clipping into the snow.
+- **Fixes:**
+  - The strips are wound to face up.
+  - The terrain has no depth offset, and every terrain triangle that touches the strip-covered area is dropped (no triangle can cover or slice through the piste).
+  - Strip rows reach 185 m on the outside of bends, and stop short of the centre of curvature on the inside so rows never cross.
+  - The bright blue piste-edge line in the snow shader is removed.
+  - `gs-speed-test.cjs` now raycasts down onto the piste under the skier and requires an up-facing hit.
+
+### Snow look
+
+- Now that it is visible, the snow detail is retuned. Corduroy and grain are kept as faint tints, because fine detail aliased into a moire.
+- Shading relief uses derivative bump mapping of broad forms only: smooth procedural swells and a low-frequency relief sample on the piste, earlier racers' lips and cuts, and wind sastrugi in the powder. It fades out beyond 25 to 85 m.
+- A softer tone curve (`x·1.16/(1+.3x)`) replaces the hard .74 clamp, so lit and shaded snow stay apart.
+- `PisteSnow.roll` adds 5 to 10 cm of visual bumps on the piste. The skier follows them.
+
+### Camera and skier
+
+- The chatter shake is gone. Only skids beyond 0.25 and landings nudge the camera, at under a third of the old amount, and the bank roll is smaller (4.5%).
+- The body chatter is removed.
+- The skier is lifted clear of berms, pillows and walls under the ski tips, tails and leaning side, measured against the slope plane. The off-piste sinking is removed, and hip, knees, elbows and hands keep a floor above the snow.
+
+### Testing
+
+- All tests pass. The browser race totals 1:48.33 on Chrome and WebKit. `gs-carve.cjs` measured about 283,000 triangles and 171 draw calls on a phone viewport.
+
 ## 17 December 2026 · Giant slalom weight, speed and powder
 
 Feedback: the giant slalom felt floaty, the snow was not powdery, the racer had no weight, the camera follow was odd, and it needed more speed and more sense of speed. Ski jumping snow needed a little polish.

@@ -5137,6 +5137,7 @@ const PisteSnow=(()=>{
   const left=K([[-120,.42],[30,.18],[228,.16],[250,-.24],[410,-.24],[440,.36],[600,.36],[640,.12],[675,.95],[870,.95],[900,.07],[1220,.1],[1250,.03],[1520,.03]])
   const right=K([[-120,.42],[30,.18],[228,.16],[250,.34],[410,.34],[440,-.09],[600,-.09],[640,.12],[675,.95],[870,.95],[900,.07],[1220,.1],[1250,.03],[1520,.03]])
   const roll=(s,d)=>.16*Math.sin(s*Math.PI/20+d*.05)+.05*Math.sin(s*Math.PI/7)
+    +.06*Math.sin(s*.83+d*.37)*Math.sin(d*.61-s*.29)+.035*Math.sin(s*1.7-d*.9)
   const pillows=(s,d)=>.62*Math.sin(s*.11+d*.23)*Math.sin(s*.07-d*.31)+.34*Math.sin(s*.31+d*.17)
   const rise=(k,e)=>{const E=Math.max(0,e-3.5);return k*(Math.min(E,40)**1.15+Math.max(0,E-40)*.4*1.15*40**.15)}
   function y(s,d){
@@ -5264,7 +5265,6 @@ class Piste extends Alpine{
       float rib=cos(comb)*(1.-smoothstep(.65,4.5,fwidth(comb)));
       vec4 granule=texture2D(relief,flake*vec2(.55,.65));
       float lump=dot(frost.rgb-.5,vec3(.26,-.29,.21))+dot(wind.rg-.5,vec2(.22,-.31));
-      float blue=1.-smoothstep(.048,.144+min(.4,fwidth(edge)),abs(edge-w+.3+.06*frost.r));
       // Twin grooves left by earlier racers along the setter's line.
       float path=4.6*cos(s*.1172)+1.4*sin(s*.023);
       float lines=d-path;
@@ -5272,7 +5272,20 @@ class Piste extends Alpine{
       float fade=(1.-smoothstep(2.,8.,abs(lines)))*(1.-smoothstep(.06,.42,fwidth(lines)))*groom;
       float cut=(1.-smoothstep(.016,.088,abs(groove)))*fade;
       float lip=(1.-smoothstep(.02,.069,abs(groove+.083)))*fade;
-      float shade=clamp(.82+lump*.3+.07*rib*groom+.08*(granule.b-.5)+.19*lip-.22*cut,.3,1.3);
+      float shade=clamp(.9+lump*.16+.012*rib*groom+.025*(granule.b-.5)+.06*lip-.1*cut,.3,1.3);
+      // Relief in metres: corduroy, grain and old ruts on the piste; wind
+      // ripples and sastrugi in the powder. The sun lights it through the normal.
+      float near=1.-smoothstep(25.,85.,length(vViewPosition));
+      float sastrugi=sin(dot(q,vec2(.83,.41))*2.1+6.*wind.r)*.5+.5;
+      // Only broad forms: fine detail aliases into a moire under derivative bumps.
+      vec4 broad=texture2D(relief,q*.011+.3);
+      float swell=sin(q.x*.41+1.3*sin(q.y*.23))*sin(q.y*.37+1.1*sin(q.x*.19+1.7));
+      float bumpH=groom*(.035*swell+.05*(broad.r-.5)+.02*lip-.025*cut)
+        +fresh*(.07*sastrugi*sastrugi+.09*swell+.08*(broad.g-.5))
+        +(1.-groom-fresh)*(.06*swell);
+      bumpH*=near;
+      // Cavities hold a little shade.
+      shade*=1.-.35*clamp(-bumpH*9.,0.,.5);
       // Fresh powder beside the piste is smoother, with wind ripples.
       float ripple=sin(.9*q.x+.5*q.y+3.*wind.g)*.5+.5;
       float powder=.93+.07*ripple+.05*(frost.b-.5);
@@ -5281,20 +5294,27 @@ class Piste extends Alpine{
       diffuseColor.rgb*=mix(mix(vec3(.5,.66,.96),vec3(.97,.985,1.),wash),vec3(1.),fresh*.7)*shade;
       float cloud=smoothstep(.51,.94,.33*cos(.017*q.x+.015*q.y)+.31*sin(.023*q.x+.022*q.y)+.37+.15*wind.b);
       diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.73,.95),cloud*.8);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.025,.34,.79),blue*.93);
       diffuseColor.rgb*=mix(vec3(.8,.86,.96),vec3(1.),groom+fresh);
     `).replace('#include <normal_fragment_begin>',`
       #include <normal_fragment_begin>
       vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
-      normal=normalize(mix(normal,facet,fresh*.8));
+      normal=normalize(mix(normal,facet,fresh*.65));
+      {
+        // Derivative bump mapping from the relief height field.
+        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
+        vec3 r1=cross(sy,normal),r2=cross(normal,sx);
+        float det=dot(sx,r1);
+        vec2 dh=vec2(dFdx(bumpH),dFdy(bumpH))*2.;
+        vec3 grad=sign(det)*(dh.x*r1+dh.y*r2);
+        normal=normalize(abs(det)*normal-grad);
+      }
     `).replace('#include <opaque_fragment>',`
       vec2 boot=(snowPos.xz-boots.xz)*vec2(1.6,1.6);
       outgoingLight*=1.-.4*exp(-dot(boot,boot))*exp(-max(0.,boots.y-snowPos.y)*.9);
       // Sun glints on crystals, more on fresh powder.
       float glint=smoothstep(.8,1.,granule.a)*(1.-smoothstep(5.,26.,distance(cameraPosition,snowPos)));
       outgoingLight+=vec3(.75,.65,.48)*glint*(.6+.8*fresh);
-      vec3 hi=max(vec3(0.),outgoingLight-.74);
-      outgoingLight=min(vec3(.74),outgoingLight)+hi/(1.+hi*2.7);
+      outgoingLight=outgoingLight*1.16/(1.+.3*outgoingLight);
       #include <opaque_fragment>
     `)
   }
@@ -5336,15 +5356,24 @@ class Piste extends Alpine{
  makeTerrain(){
    const T=THREE,{x0,x1,z0,z1}=this.bounds,m=1500,step=this.mobile?44:32
    const nx=Math.ceil((x1-x0+2*m)/step),nz=Math.ceil((z1-z0+2*m)/step)
-   const p=[],idx=[]
+   const p=[],idx=[],under=[]
    const hash=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
    for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
      const x=x0-m+i*step+(hash(i,j)-.5)*step*.55,z=z0-m+j*step+(hash(j,i)-.5)*step*.55
      const g=this.groundAt(x,z)
-     // Sink the grid where the detailed course strips cover it.
-     const hidden=g.e<88&&g.s>GS.first+4&&g.s<GS.last-4
-     p.push(x,g.y-(hidden?1.4+Math.max(0,-g.e)*.05:0),z)
-     if(i&&j){const k=j*(nx+1)+i;idx.push(k-nx-2,k-1,k-nx-1,k-nx-1,k-1,k)}
+     // The detailed course strips cover this part. Sink it well below them,
+     // and drop triangles that lie wholly underneath, so the coarse grid can
+     // never cover the piste or need a depth offset.
+     const hidden=g.e<86&&g.s>GS.first+4&&g.s<GS.last-4
+     p.push(x,g.y-(hidden?8:0),z);under.push(hidden?1:0)
+   }
+   // Drop every triangle touching the strip-covered area: a coarse triangle
+   // there either covers the piste or slices up through it.
+   const keep=(a,b,c)=>!(under[a]||under[b]||under[c])
+   for(let j=1;j<=nz;j++)for(let i=1;i<=nx;i++){
+     const k=j*(nx+1)+i,a=k-nx-2,b=k-1,c=k-nx-1
+     if(keep(a,b,c))idx.push(a,b,c)
+     if(keep(c,b,k))idx.push(c,b,k)
    }
    let geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setIndex(idx)
@@ -5359,7 +5388,8 @@ class Piste extends Alpine{
      for(let k=0;k<3;k++)col.set([c.r,c.g,c.b],3*(i+k))
    }
    geo.setAttribute('color',new T.BufferAttribute(col,3))
-   const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:8})
+   // No depth offset: at grazing angles it let the piste behind a crest show through.
+   const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
    const land=new T.Mesh(geo,mat);land.receiveShadow=true;this.world.add(land)
  }
  makeStrips(){
@@ -5368,7 +5398,7 @@ class Piste extends Alpine{
    this.cone=this.coneTree()
    this.boxPaint=new T.MeshLambertMaterial()
    this.sections=[]
-   const out=[.6,1.4,2.4,3.6,5.2,7.5,10.5,15,21,29,40,54,72,92]
+   const out=[.6,1.4,2.4,3.6,5.2,7.5,10.5,15,21,29,40,54,72,92,118,150,185]
    const net=this.netTexture()
    for(let a=-100;a<1480;a+=40){
     const root=new T.Group();this.world.add(root)
@@ -5377,13 +5407,17 @@ class Piste extends Alpine{
     let cols=0
     for(let i=0;i<=32;i++){
      const s=a+1.25*i,w=GS.half(s)
-     const ds=[...out.map(o=>-(w+o)).reverse(),...Array.from({length:15},(_,k)=>(k/7-1)*w),...out.map(o=>w+o)]
+     // Rows must not cross on the inside of a bend, so cap them short of the
+     // centre of curvature there. The outside reaches far enough to meet the hills.
+     const k=GS.bend(s),reach=side=>k*side>0?Math.max(70,.72/Math.abs(k)-w):1e9
+     const lim=o=>o,L=reach(-1),R=reach(1)
+     const ds=[...out.map(o=>-(w+Math.min(o,L))).reverse(),...Array.from({length:15},(_,k)=>(k/7-1)*w),...out.map(o=>w+Math.min(o,R))]
      cols=ds.length
      for(let j=0;j<cols;j++){
       const d=ds[j],k=p.length/3,q=GS.place(s,d),rock=PisteSnow.rock(s,d)
       p.push(q.x,PisteSnow.y(s,d),q.z);course.push(s,d,w)
       colors.push(1-.38*rock,1-.33*rock,1-.2*rock)
-      if(i&&j)idx.push(k-cols-1,k-1,k-cols,k-cols,k-1,k)
+      if(i&&j)idx.push(k-cols-1,k-cols,k-1,k-cols,k,k-1)
      }
     }
     const geo=new T.BufferGeometry()
@@ -5735,10 +5769,8 @@ class Piste extends Alpine{
  pose(r){
   const T=THREE,V=T.Vector3,b=r.bank,k=r.tuck,skier=this.rider
   const p=GS.place(r.x,r.z),ground=PisteSnow.y(r.x,r.z),lift=r.y-GS.surface(r.x,r.z)
-  this.frame.position.set(p.x,ground+Math.max(0,lift),p.z);this.frame.rotation.set(0,-GS.heading(r.x),0)
-  // Skis cut a little into the groomed snow, deeper off the piste.
-  const off=GS.clamp((Math.abs(r.z)-GS.half(r.x))/3)
-  skier.position.set(0,.012-.05*off+(this.chatter||0),0)
+  this.frame.position.set(p.x,ground+Math.max(0,lift)+(this.clear||0),p.z);this.frame.rotation.set(0,-GS.heading(r.x),0)
+  skier.position.set(0,.012,0)
   const pitch=r.airborne?GS.clamp(-r.vy/Math.max(6,r.speed),-.3,.9):GS.grade(r.x)
   this.pitch=(this.pitch??pitch)+(pitch-(this.pitch??pitch))*.2
   skier.rotation.set(-Math.atan(PisteSnow.tilt(r.x))*(r.airborne?.3:1),-r.yaw,-Math.atan(this.pitch),'ZXY')
@@ -5753,7 +5785,7 @@ class Piste extends Alpine{
   // (angulation), and vertical load compresses the legs.
   const soak=.2*r.landing+(this.squash||0),air=r.airborne?1:0,lean=this.incline||0
   const hipH=.94-.23*k-.174*r.pressure+.084*r.release-soak
-  const hip=new V(-.20-.12*k-.05*r.pressure,hipH*Math.cos(lean)+.03*Math.abs(lean),hipH*Math.sin(lean)*.92)
+  const hip=new V(-.20-.12*k-.05*r.pressure,Math.max(.36,hipH*Math.cos(lean)+.03*Math.abs(lean)),hipH*Math.sin(lean)*.92)
   const torso=.51-.30*k+.045*r.pressure,upper=lean*.42
   const shoulder=hip.clone().add(new V(.17+.32*k-.06*r.pressure+.1*soak,torso*Math.cos(upper),torso*Math.sin(upper)))
   bone(skier.suit,hip,shoulder,.54)
@@ -5767,11 +5799,13 @@ class Piste extends Alpine{
    const inside=b*s
    const lift=GS.clamp(lean*s,-1,1)
    const knee=new V(.085+.08*k+.038*a.lean+.125*inside+.08*soak+.1*Math.max(0,lift),(.56-.077*k+.054*inside-.032*a.lean+.043*r.release-.5*soak)*Math.cos(lean*.8)-.06*Math.max(0,lift),s*.184+.146*a.edge+.5*hip.z+.05*b)
+   knee.y=Math.max(.17,knee.y)
    bone(shin,knee,foot.clone().add(new V(-.018,.203,.077*a.edge)),.46)
    bone(thigh,hip.clone().add(new V(0,0,.099*s)),knee,.48)
    const sh=shoulder.clone().add(new V(-.034,-.024-.081*b*s,.21*s))
    const elbow=sh.clone().add(new V(-.14+.075*inside,-.26+.08*air,.16*s+.055*b+.08*air*s))
    const hand=elbow.clone().add(new V(.32+.05*a.lean,-.13+.28*k-.125*inside+.1*air,s*(.12-.23*k+.15*r.pressure+.12*air)))
+   elbow.y=Math.max(.2,elbow.y);hand.y=Math.max(.12,hand.y)
    bone(arm,sh,elbow,.31);bone(fore,elbow,hand,.38)
    const pole=this.poles[i],tip=hand.clone().add(new V(-.83-.29*k,-.74+.36*k,.23*s))
    tip.y=Math.max(.04,tip.y);bone(pole,hand,tip,1);pole.position.lerp(tip,.5)
@@ -6190,11 +6224,10 @@ class Piste extends Alpine{
      cam.aspect=aspect;cam.fov=dynamic?46+12*rush+3*r.tuck*rush+2.5*punch:48;cam.updateProjectionMatrix()
      cam.lookAt(V.look)
      if(dynamic){
-       cam.rotateZ(-.07*this.roll)
-       // Snow chatter grows with speed, skidding and landings.
-       const t=this.time,shake=(.004+.012*r.skid+.05*r.landing)*rush+.0025*rush*rush
-       cam.rotateX(shake*(Math.sin(t*41)+.6*Math.sin(t*67+1.3)))
-       cam.rotateY(shake*.7*(Math.sin(t*37+.4)+.5*Math.sin(t*59)))
+       cam.rotateZ(-.045*this.roll)
+       // Only a hard skid or a landing nudges the camera, and only slightly.
+       const t=this.time,shake=(.0035*Math.max(0,r.skid-.25)+.012*r.landing)*rush
+       cam.rotateX(shake*(Math.sin(t*23)+.5*Math.sin(t*37+1.3)))
      }
      this.rush.visible=rush>.03
      this.flow.strength.value=rush*(1.05+.22*punch)
@@ -6212,10 +6245,20 @@ class Piste extends Alpine{
    const vert=dt>0?(r.vy-(this.lastVy??r.vy))/dt:0;this.lastVy=r.vy
    const squash=r.airborne?0:GS.clamp(vert/55,0,.17)
    this.squash+=(squash-this.squash)*(1-Math.exp(-dt*(squash>this.squash?20:5)))
-   const buzz=r.phase==='racing'&&!r.airborne?GS.clamp(r.speed/30)*(.004+.012*r.skid):0
-   this.chatter=buzz*(Math.random()*2-1)
+   this.chatter=0
+   // Lift the skier clear of berms, pillows and walls under the skis and the
+   // leaning side, measured against the slope plane the skier stands on.
+   {
+     const ground=PisteSnow.y(r.x,r.z),gr=GS.grade(r.x),tl=PisteSnow.tilt(r.x),cy=Math.cos(r.yaw),sy=Math.sin(r.yaw)
+     let need=0
+     for(const [a,b] of [[.85,-.22],[.85,.22],[-.8,-.22],[-.8,.22],[0,.55*Math.sign(this.incline||1)],[.3,.3*Math.sign(this.incline||1)]]){
+       const du=a*cy-b*sy,dv=a*sy+b*cy
+       need=Math.max(need,PisteSnow.y(r.x+du,r.z+dv)-(ground-gr*du+tl*dv)-(Math.abs(b)>.4?.3:0))
+     }
+     this.clear=(this.clear||0)+(Math.min(.6,need)-(this.clear||0))*(1-Math.exp(-dt*(need>(this.clear||0)?30:8)))
+   }
    this.pose(r)
-   const lift=Math.max(0,r.y-GS.surface(r.x,r.z)),fade=Math.max(0,1-lift/2.5)
+   const lift=Math.max(0,r.y-GS.surface(r.x,r.z))+(this.clear||0),fade=Math.max(0,1-lift/2.5)
    this.contact.position.set(-.1,.015-lift-this.rider.position.y,0)
    this.contact.scale.set(1.9*(1+.4*lift),1,1.1*(1+.3*Math.abs(this.incline))+.4*lift)
    this.contact.material.opacity=.42*fade*fade
