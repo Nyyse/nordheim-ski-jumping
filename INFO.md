@@ -2,6 +2,59 @@
 
 [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?fps=1)
 
+## 17 December 2026 · A real giant slalom course, powder and broadcast feel
+
+Playtest feedback said the giant slalom still felt like a straight road with gates. The course is now a 1.26 km mountain run with a 420 m drop and 47 gates per run. It bends left and right, changes pitch, tilts across the hill and passes through distinct scenery. The skier has to steer into every bend, hold an edge across side slopes and absorb a crest. The look follows the faceted, soft-shaded snow of Lonely Mountains: Snow Riders. Both events gained broadcast-style feedback.
+
+### Course
+
+| Section | Distance | What it asks |
+| --- | --- | --- |
+| Start | 0–40 m | Steep kick out of the start house |
+| Upper rolls | 40–228 m | Open, rolling terrain above the tree line, long left-hand bend |
+| The Wall | 228–425 m | Steepest pitch (about 30°), right-hand bend, the outside falls away behind nets, spectators and a TV tower on the bank |
+| Forest traverse | 425–612 m | Side slope through dense firs, left-hand bend, gates set on the uphill side |
+| The knoll | 612–668 m | Compression then a crest. At race speed the skier is airborne for about 0.6 s |
+| Gully | 668–880 m | Narrow S-bend between rock walls, tighter rhythm |
+| Meadow | 880–1100 m | Wide, fast and open, gentle right-hand bend under a moving chairlift, chalet with chimney smoke |
+| Final pitch and finish | 1100–1260 m | Steep pitch into a stadium with grandstands, nation flags, sponsor boards and a big screen showing the clock |
+
+- `slalom.js` keeps the tuned ski solver but runs it in course coordinates: `x` along the centreline, `z` to the right and `yaw` relative to the local heading. The centreline is integrated once from eased curves for pitch, bend (radius above 130 m), camber and piste width. When the centreline turns, the heading changes underneath the skier, so an unsteered skier drifts to the outside of a bend. Gravity along the skis includes the camber, flat skis drift toward the local fall line, and skidding slips the skier downhill on a side slope.
+- Crests are physical. When the snow falls away faster than gravity can follow, the skier leaves the ground, flies ballistically and lands with an impact that briefly costs grip and speed.
+- Gates are set from the terrain: spacing and offset vary by section and lean to the uphill side on a camber. Each run has 47 gates, 11.2% of the vertical drop. The rival field and the practice guide share one line-following autopilot.
+- The run records four split times. Each gate reports whether the skier passed close to the turning pole (`tight`), whether the arc was clean (low skid) and the current clean-carve streak. These are feedback only. Time is still the only score.
+
+### Look and atmosphere
+
+- `piste.js` was rewritten around the winding course. Detailed snow strips follow the course for 90 m on each side, with berms, rising or falling valley sides, rock walls in the gully and pillowy powder. Off the piste the snow uses faceted normals. Underneath, one flat-shaded landscape of about 14,000 vertices fills the valley and rises to distant ridges, with snow or rock chosen per face from its slope.
+- Ski tracks are persistent trenches for the whole run in pooled chunks: a blue floor and bright lips, cut deeper and wider in fresh powder. Hard edges and landings throw tumbling snow clods along with the existing powder spray. Soft flakes drift around the camera.
+- Scenery varies by section: low-poly firs with snow tips in forest patches below a tree line, rock outcrops, orange safety nets on fast bends and steep pitches, piste markers on open ground, spectators, a start house, the chairlift, a chalet, a valley village and the finish stadium. Nation flags wave in the vertex shader.
+- The menu shows a slow broadcast flyover of the whole course. A warm afternoon sun lights the course from ahead and to the left, so shadows of trees and gates fall toward the camera.
+
+### Giant slalom game feel
+
+- A split box compares each split with the best rival at that point. Run 2 compares the combined time. It shows the gap and the provisional place.
+- Callouts appear for clean-carve streaks from three gates, tight lines, skids, misses and airtime. Section names appear as you enter them. The crowd swells near spectator zones, on streaks of five and when you are ahead at a split.
+- Rivals come from real skiing nations and their form is reshuffled for each event. Results show medals, the best streak, tight gates and the longest air. Medal counts are saved.
+
+### Ski jumping feel
+
+- A green "To beat" line glows on the landing hill and a matching tag shows during the inrun and flight. It is the distance that takes the lead with a solid 54-point landing in the wind measured at the gate. The rivals ahead of you in the start order are simulated before your jump. Random numbers are drawn in the same order, so their results are unchanged.
+- Once the judges have scored, the outrun shows "New leader", "Leader · final" or "So close". The crowd reacts with camera flashes in the stands. Touchdown throws snow clods and gives a short camera kick (off with reduced motion). Jump physics, scoring and controls are unchanged.
+
+### Testing
+
+- `node slalom-test.cjs` now checks the course shape (drop, bends in both directions, steepest pitch, camber, winding finish position), clean autopilot runs on both layouts at about 1:03, airtime over the knoll, four splits, streaks, bend drift, every rival finishing with splits, per-event rival variance and the earlier edge and pressure checks.
+- `node gs-browser.cjs` passed on Chrome and WebKit: touch, keyboard, rotation pause, a disqualification, a full two-run race (2:04.67) and switching back to jumping offline. `gs-speed-test.cjs`, `offline-test.cjs`, `controls-test.cjs`, `cue-browser.cjs`, `camera-test.cjs`, `pose-test.cjs` and `test.js` pass.
+- `node gs-carve.cjs` in a mobile viewport measured about 280,000 triangles and 163 draw calls including shadows, down from 234 in this build's first pass. Gates are merged into three meshes, phones use fewer prop variants, and only sections near the skier cast shadows. Building the valley takes a moment at load. Sustained frame rate on a physical phone still needs testing.
+
+### Next work
+
+- Playtest the Wall and the gully on a phone. Check that bends are readable at speed, that the side-slope drift feels fair and that the knoll landing is not punishing.
+- Add a "pick your game" home screen and a mode choice: play against the AI field (current) or online. Online play needs a small real-time or turn-based server, for example sharing ghost runs and daily leaderboards. GitHub Pages can only host the client.
+- Record the player's best run as a ghost and show live gaps against it.
+- Consider time of day and snowfall options for the giant slalom, as the jump already has.
+
 ## 17 December 2026 · Slalom valley, snow and speed
 
 The slalom course now descends into a 3D valley. The near piste rolls and banks gently, and the skier, gate lines and ski tracks follow that surface. Distant peaks move in perspective with the turns. Cold shadows, groomed ridges, old turn marks, wind-packed snow and ice glints give the foreground a stronger sense of motion.
@@ -33,7 +86,7 @@ Use one thumb per ski. Move both left or right to carve. Push up to tuck and red
 
 Based on the [FIS Alpine ICR, November 2026](https://assets.fis-ski.com/f/252177/x/aaa441df78/icr-17-11-2026.pdf), especially articles 611.3, 661.4, 901, 903 and 906. This is a playable rules subset.
 
-- Two runs use different layouts on one 840 m horizontal course with a 260 m drop. Each has 30 alternating red and blue gates with 8 m openings. Each gate has two pairs of poles with panels. The thin dye stripe marks the passage line.
+- Two runs use different layouts on one course. At first this was a straight 840 m course with a 260 m drop and 30 gates per run. The winding 1.26 km course described at the top of this file replaced it. Gates alternate red and blue with 8 m openings. Each gate has two pairs of poles with panels. The thin dye stripe marks the passage line.
 - At 120 Hz the solver interpolates crossings of each boot and both ski tips separately. Missing a gate in race mode disqualifies the racer. Leaving the course or missing the finish gives a DNF. The game estimates the finish beam crossing from skier position and records hundredths. Lower combined time wins. Equal times share a place.
 - The opponents run the same solver with different steering and tuck profiles. The event uses a small local field. It omits scheduled start windows, seeding and start-order procedures, race jury decisions, equipment checks, ski loss and falls. It is not a homologated event.
 - `slalom.js` computes edge force, outside-ski loading, fore/aft weight transfer, drag, gravity and slip. The force and grip constants are tuned for play. `piste.js` draws a groomed surface, raised banks and two moving strips for compressed tracks. Loaded edges throw ballistic particles and fading powder into the air. This is a visual approximation of snow displacement, without persistent terrain deformation.
