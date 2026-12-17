@@ -2920,7 +2920,8 @@ class Inrun {
 // Screen-space wind ribbons and a five-tap directional shutter at the
 // periphery. The game HUD is drawn separately and never passes through it.
 class InrunWind {
-  constructor(renderer){
+  constructor(renderer,mobile){
+    this.mobile=mobile;
     const T=THREE;
     this.renderer=renderer;
     this.reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -2930,7 +2931,7 @@ class InrunWind {
     this.cam=new T.Camera();
     this.u={frame:{value:null},travel:{value:0},strength:{value:0},
       shift:{value:new T.Vector2()},aspect:{value:1},slope:{value:0}};
-    const mat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:this.u,
+    const mat=new T.ShaderMaterial({transparent:mobile,defines:mobile?{WIND_ONLY:1}:{},depthTest:false,depthWrite:false,uniforms:this.u,
       vertexShader:`varying vec2 screen;
         void main(){screen=uv;gl_Position=vec4(position.xy,0.,1.);}`,
       fragmentShader:`varying vec2 screen;
@@ -2952,19 +2953,24 @@ class InrunWind {
         void main(){
           vec2 q=screen-vec2(.39,.51);
           float edge=smoothstep(.245,.64,length(q*vec2(1.14,1.52)));
-          vec3 outCol=texture2D(frame,screen).rgb;
+          
           vec2 p=vec2(q.x*aspect,q.y-q.x*aspect*slope);
           float veil=1.-smoothstep(.044,.185,abs(p.y));
           float mask=edge*(1.-.9*veil)*strength;
+          float wisps=wisp(p*vec2(2.6,9.),13.)+.72*wisp(p*vec2(4.1,16.),76.);
+          #ifdef WIND_ONLY
+          gl_FragColor=vec4(vec3(1.),min(1.,wisps*mask*.78));
+          #else
+          vec3 outCol=texture2D(frame,screen).rgb;
           if(mask>.025){
             vec2 d=shift*mask;
             vec3 b=texture2D(frame,screen+d).rgb+texture2D(frame,screen-d).rgb;
             b+=texture2D(frame,screen+d*2.).rgb+texture2D(frame,screen-d*2.).rgb;
             outCol=mix(outCol,b*.25,.67*mask);
           }
-          float wisps=wisp(p*vec2(2.6,9.),13.)+.72*wisp(p*vec2(4.1,16.),76.);
           outCol=mix(outCol,vec3(1.),min(1.,wisps*mask*.78));
           gl_FragColor=vec4(outCol,1.);
+          #endif
         }`});
     const quad=new T.Mesh(new T.PlaneGeometry(2,2),mat);quad.frustumCulled=false;
     this.scene.add(quad);
@@ -2974,7 +2980,7 @@ class InrunWind {
     if(this.failed||power<=0||this.reduce.matches||scale<.74)return;
     const T=THREE,rend=this.renderer,u=this.u;
     const size=rend.getDrawingBufferSize(this.size);
-    if(!this.tex||size.x!==this.tex.image.width||size.y!==this.tex.image.height){
+    if(!this.mobile&&(!this.tex||size.x!==this.tex.image.width||size.y!==this.tex.image.height)){
       this.check=true;this.tex?.dispose();
       this.tex=new T.FramebufferTexture(size.x,size.y);
       this.tex.minFilter=this.tex.magFilter=T.LinearFilter;
@@ -2986,7 +2992,7 @@ class InrunWind {
     u.shift.value.set(v.x/u.aspect.value,v.y).multiplyScalar(.0044);
     u.travel.value=r.x+2*time;
     u.strength.value=power;
-    rend.copyFramebufferToTexture(this.origin,this.tex);
+    if(!this.mobile)rend.copyFramebufferToTexture(this.origin,this.tex);
     if(this.check){
       this.check=false;
       const gl=rend.getContext();
@@ -3005,6 +3011,10 @@ class Hill3D {
     this.view=view;this.start=start;
     this.root=new THREE.Group();this.parts=[];this.arms=[];this.lamps=[];this.flags=[];
     this.seed=194;
+    this.dense=[];
+    this.frustum=new THREE.Frustum();
+    this.clip=new THREE.Matrix4();
+    this.bounds=new THREE.Sphere();
     this.wood=0x864932;this.iron=0x203850;this.cream=0xfff3db;
     this.approach=new Inrun(view);
     this.boxGeo=new THREE.BoxGeometry();
@@ -3021,6 +3031,16 @@ class Hill3D {
         const batch=new THREE.InstancedMesh(geo,mat,poses.length);
         poses.forEach(({matrix,col},i)=>{batch.setMatrixAt(i,matrix);if(col!=null)batch.setColorAt(i,new THREE.Color(col))});
         batch.castShadow=shadow;batch.receiveShadow=true;this.group.add(batch);
+        if(view.mobile&&/^(Fir|Fan|Sleeve)/.test(key)){
+          batch.computeBoundingSphere();
+          for(const p of poses)p.bounds=geo.boundingSphere.clone().applyMatrix4(p.matrix);
+          batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          this.dense.push({batch,poses});
+          // Visible instances come first. The shadow pass also needs the
+          // offscreen trees and fans that cast shadows into the scene.
+          batch.onBeforeRender=()=>{batch.count=batch.inView};
+          batch.onAfterRender=()=>{batch.count=batch.total};
+        }
       });
     }
     this.group=this.root;
@@ -3295,9 +3315,35 @@ class Hill3D {
       for(let i=-2;i<=2;i++)this.fan(83+1.55*i,y+2.47,-8.64,3,1);
     }
   }
+  cullScenery(){
+    const {camera,key}=this.view;
+    this.frustum.setFromProjectionMatrix(this.clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    key.updateMatrixWorld();key.target.updateMatrixWorld();
+    key.shadow.updateMatrices(key);
+    const sun=key.shadow.getFrustum();
+    for(const {batch,poses} of this.dense){
+      if(!batch.parent.visible)continue;
+      let n=0,shadow=false;
+      for(const p of poses){
+        this.bounds.copy(p.bounds).translate(batch.parent.position);
+        const visible=this.frustum.intersectsSphere(this.bounds);
+        const casts=sun.intersectsSphere(this.bounds);
+        shadow ||= casts;
+        if(visible)batch.setMatrixAt(n++,p.matrix);
+        p.shadowOnly=casts&&!visible;
+      }
+      batch.inView=n;
+      if(shadow)for(const p of poses)if(p.shadowOnly)batch.setMatrixAt(n++,p.matrix);
+      batch.castShadow=shadow;
+      batch.visible=n>0;
+      batch.total=batch.count=n;
+      if(n)batch.instanceMatrix.needsUpdate=true;
+    }
+  }
   update(r,t){
     this.approach.update(r,t);
     for(const {x,group} of this.parts)group.visible=x>r.x-84&&x<r.x+79;
+    if(this.view.mobile)this.cullScenery();
     this.lift.visible=r.x>-18&&r.x<140;
     this.cabs.forEach((cab,i)=>{
       cab.position.copy(this.cable((14*i+t*3.15)%168));cab.rotation.z=.056*Math.sin(2*t+i);
@@ -3307,15 +3353,22 @@ class Hill3D {
     this.flock.children.forEach((wing,j)=>wing.rotation.x=wing.scale.z*(.54*Math.sin(Math.floor(j/2)+t*6.5)-.28));
     this.signal.material.color.setHex(r.phase==='gate'?(r.cleared?0xffb400:0xff2509):r.t<.88?0x32ff72:0xff2509);
     for(const [batch,list] of this.arms)if(batch.parent.visible){
-      list.forEach(([arm,s,p],i)=>{
+      let shown=0;
+      for(const [arm,s,p] of list){
+        if(this.view.mobile){
+          this.bounds.center.copy(arm.position).add(batch.parent.position);
+          this.bounds.radius=1.2;
+          if(!this.frustum.intersectsSphere(this.bounds))continue;
+        }
         const wave=Jump.ease((r.x-arm.position.x+44)/31)*(r.fell?.16:1);
         const coach=arm.position.x<0;
         const waveOff=arm.position.x>-84.25&&s===1?2.24*(1-Jump.ease((r.t-.04)/.55)):0;
         arm.rotation.z=coach?-s*(2.77-waveOff+.1*Math.sin(t*2+p)):
           -s*(2.51-1.91*wave+.41*Math.sin(5*t+p));
         arm.rotation.x=coach?.31+.11*Math.cos(p+t):.12;
-        arm.updateMatrix();batch.setMatrixAt(i,arm.matrix);
-      });
+        arm.updateMatrix();batch.setMatrixAt(shown++,arm.matrix);
+      }
+      batch.count=shown;batch.visible=shown>0;
       batch.instanceMatrix.needsUpdate=true;
     }
     for(const flag of this.flags)if(flag.parent.visible){
@@ -3342,11 +3395,42 @@ const PowderMap="//P/Pf///wD///8A////IP///wHu//8CwP//AM7//wDa//8Tx///ALP//wCS//8
 </script>
 <script>
 // WebGL2 course renderer. The original Canvas scene is retained for older devices.
+// Keep the original trunk and snow pillows. Collapse the six Blender rings
+// on each fir tier to three, with one shared tip. Only background trees use it.
+function mobileFir(coords,tris){
+  if(coords.length!==3*(12+7*102))return tris;
+  const out=tris.filter(([a])=>a<12);
+  for(let i=0;i<7;i++){
+    const base=12+i*102;
+    const colors=[0,1,3,4].map(r=>tris.find(([a,b,c])=>
+      Math.min(a,b,c)>=base+r*12&&Math.min(a,b,c)<base+(r+1)*12&&
+      Math.max(a,b,c)>=base+(r+1)*12)[3]);
+    for(let j=0;j<12;j++){
+      const a=base+j,b=base+(j+1)%12;
+      out.push([base,b+12,a+12,colors[0]],
+        [a+12,b+12,b+36,colors[1]],[a+12,b+36,a+36,colors[1]],
+        [a+36,b+36,base+60,colors[3]]);
+    }
+    for(const tri of tris)if(tri[0]>=base+72&&tri[0]<base+102)out.push(tri);
+  }
+  return out;
+}
+// Weld tiny clothing details on spectators only, preserving per-face colours.
+function mobileCrowd(coords,tris){
+  const cells=new Map(),remap=[];
+  for(let i=0;i<coords.length;i+=3){
+    const key=[0,1,2].map(k=>Math.round(coords[i+k]*11)).join(',');
+    if(!cells.has(key))cells.set(key,i/3);
+    remap.push(cells.get(key));
+  }
+  return tris.map(([a,b,c,color])=>[remap[a],remap[b],remap[c],color])
+    .filter(([a,b,c])=>a!==b&&a!==c&&b!==c);
+}
 class Alpine extends Lighting {
   constructor(canvas,context){
     super();
     this.mobile=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches;
-    this.scale=1;this.samples=0;this.elapsed=0;this.canvas=canvas;this.time=0;this.spray=[];
+    this.scale=this.mobile?.9:1;this.fast=0;this.samples=0;this.elapsed=0;this.canvas=canvas;this.time=0;this.spray=[];
     const T=THREE;
     this.renderer=new T.WebGLRenderer({canvas,context,antialias:true,alpha:true});
     this.renderer.shadowMap.enabled=true;
@@ -3360,7 +3444,9 @@ class Alpine extends Lighting {
     this.geos={};
     for(const [name,[coords,tris,normals]] of Object.entries(NordheimMeshes)){
       const pos=[],colors=[],smooth=[];
-      for(const [i,j,k,col] of tris){
+      const faces=this.mobile&&name.startsWith('Fir')?mobileFir(coords,tris):
+        this.mobile&&name.startsWith('Fan')?mobileCrowd(coords,tris):tris;
+      for(const [i,j,k,col] of faces){
         const color=new T.Color(col);
         for(const n of [i,j,k]){
           if(normals.length)smooth.push(normals[n*3],normals[n*3+1],normals[n*3+2]);
@@ -3444,23 +3530,28 @@ class Alpine extends Lighting {
     this.world.add(this.hill.root);
     this.initSky();
     this.initFX();
-    this.rushPass=new InrunWind(this.renderer);
+    this.rushPass=new InrunWind(this.renderer,this.mobile);
     this.resize();
   }
   resize(){
     this.w=innerWidth;this.h=innerHeight;
-    const pixels=this.mobile?1450000:3550000;
+    const pixels=this.mobile?1280000:3550000;
     this.baseRatio=Math.min(devicePixelRatio,2.5,Math.sqrt(pixels/(this.w*this.h)));
     this.renderer.setDrawingBufferSize(this.w,this.h,this.baseRatio*this.scale);
   }
   adapt(dt){
-    if(!this.mobile||dt<=0||dt>.149)return;
+    if(!this.mobile||dt<=0||dt>=.15)return;
     this.elapsed+=dt;this.samples++;
-    if(this.elapsed<1.6)return;
+    if(this.elapsed<.8)return;
     const fps=this.samples/this.elapsed;
-    const next=Math.min(1,Math.max(.68,this.scale+(fps<43?-.12:fps>56?.04:0)));
     this.samples=this.elapsed=0;
+    // Ignore a single hitch. Recover detail slowly so the backing buffer
+    // doesn't alternate between sizes when we're near the frame budget.
+    this.fast=fps>=59?this.fast+1:0;
+    const delta=fps<46?-.12:fps<56?-.06:this.fast>=4?.05:0;
+    const next=Math.min(1,Math.max(.67,Math.round((this.scale+delta)*100)/100));
     if(next!==this.scale){
+      this.fast=0;
       this.scale=next;
       this.renderer.setDrawingBufferSize(this.w,this.h,this.baseRatio*this.scale);
     }
@@ -3763,8 +3854,9 @@ class Alpine extends Lighting {
     cam.updateMatrixWorld();
     this.rider.scale.setScalar(1+.20*air*(1-land));
     this.hill.parts[0].group.position.set(r.startX-Jump.start,Jump.ramp(Jump.start)-Jump.ramp(r.startX),0);
-    this.rider.pose(r,this.time);this.hill.update(r,this.time);
+    this.rider.pose(r,this.time);
     this.illumination(r,span,aspect);
+    this.hill.update(r,this.time);
     this.effects(r,dt,span);
     this.renderer.render(this.world,cam);
     if(r.phase==='inrun')this.rushPass.draw(r,cam,this.time,this.scale);
@@ -4264,6 +4356,25 @@ function createScene(canvas){
     });
   }
 
+  // Optional local frame counter for phone playtests. Measure the real
+  // presentation interval, independently of the capped physics delta.
+  const meter=new URLSearchParams(location.search).has('fps')?document.createElement('output'):null;
+  let meterStart=0,meterFrames=0;
+  if(meter){
+    meter.style.cssText='position:absolute;pointer-events:none;left:50%;top:calc(env(safe-area-inset-top,0px) + 46px);transform:translateX(-50%);font:bold 12px monospace;background:#071b37d9;color:white;padding:3px 7px;border-radius:6px;z-index:9';
+    game.appendChild(meter);
+  }
+  function countFrames(now){
+    meter.hidden=!!menu||rotate||lost;
+    if(meter.hidden){meterStart=0;return}
+    if(!meterStart){meterStart=now;meterFrames=0;meter.textContent='… fps';return}
+    meterFrames++;
+    if(now-meterStart>=1000){
+      meter.textContent=Math.round(1000*meterFrames/(now-meterStart))+' fps';
+      meterFrames=0;meterStart=now;
+    }
+  }
+
   // Fixed simulation steps keep takeoff timing stable across frame rates.
   let remainder=0;
   function frame(now){
@@ -4283,6 +4394,7 @@ function createScene(canvas){
     refreshHud();
     if(!lost&&!rotate&&(!menu||!scene.frozen))scene.draw(run,menu?0:dt);
     scene.frozen=!!menu;
+    if(meter)countFrames(now);
     audio.update(run,dt,!!menu&&active()||rotate);
     requestAnimationFrame(frame);
   }
