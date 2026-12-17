@@ -377,6 +377,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   
   
   
+  
 <link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./peak-180.png"></head>
 <body>
 
@@ -1714,6 +1715,28 @@ class Snowpack extends Lighting {
 
 </script>
 <script>
+// Presentation clock only. No input lock, scoring or physics dependency.
+const StartCue=(()=>{
+  const at=1.15;
+  const green=r=>r.phase==='inrun'&&(r.onBar?r.barTime>=at:r.t<.88);
+  const light=r=>green(r)?2:r.onBar||r.cleared?1:0;
+  function motion(r){
+    const smooth=x=>{const u=Math.max(0,Math.min(1,x));return u*u*(3-2*u)};
+    const time=r.barTime||0;
+    const away=r.phase==='inrun'&&!r.onBar?r.t:0;
+    const ready=smooth((time-.12)/.63);
+    const sweep=Math.max(smooth((time-at+.04)/.35),smooth(away/.29));
+    const settle=Math.max(smooth((time-at-1.04)/.78),smooth((away-.41)/.74));
+    const look=smooth((time-.1)/.46)*(1-smooth((time-.72)/.38));
+    const follow=smooth(away/1.28);
+    return {ready,sweep,settle,look,follow};
+  }
+  return {at,green,light,motion};
+})();
+if(typeof module!=='undefined')module.exports=StartCue;
+
+</script>
+<script>
 // Ease back to the original framing over the final 14 m. Track vibration
 // follows distance so it stops instantly when the run is paused.
 function inrunCamera(r,reduced){
@@ -1925,7 +1948,7 @@ class Scene extends Snowpack {
       this.person(...a);
     }
     // The coach drops the flag as the start light turns green.
-    c.save();c.translate(-1.83,-2.19);c.rotate(-.55+1.84*Jump.ease(r.t/.45));
+    c.save();c.translate(-1.83,-2.19);c.rotate(-.55+1.84*StartCue.motion(r).sweep);
     this.flag(0,0,.58,0);
     c.restore();
     // Painted transparent front railing and gate ID panel.
@@ -1941,7 +1964,7 @@ class Scene extends Snowpack {
     this.rect('#eff7fa',-1.571,-2.205,.441,.061);
     for(let i=0;i<3;i++){
       const y=-2.022+.311*i;
-      const lit=r.phase==='gate'?(r.cleared?1:0):r.t>.85?0:2;
+      const lit=StartCue.light(r);
       this.ellipse(i===lit?(['#ff4220','#ffce43','#38ff98'][lit]):['#632533','#845b30','#1e4e46'][i],-1.35,y,.12,.12);
       if(i===lit)this.glow(-1.35,y,.45,['#ff4022','#ffd549','#47ffae'][lit]);
     }
@@ -2541,6 +2564,9 @@ class AlpineSound {
       this.quiet=true;return;
     }
     this.quiet=false;
+    if(r.onBar&&StartCue.green(r)&&this.greenRun!==r){
+      this.greenRun=r;this.chime(880,.17);
+    }
     const phase=r.onBar?'bar':r.phase;
     const start=phase==='inrun',air=r.phase==='flight',end=r.phase==='out';
     const speed=Jump.clamp(r.speed/26),soft=r.snow/2;
@@ -2555,7 +2581,7 @@ class AlpineSound {
         this.slide=this.audience=this.ovation=null;
       }
       this.run=r;this.phase=phase;
-      if(r.onBar)this.chime(880,.17);
+      if(r.onBar)this.chime(554,.085);
       if(start){
         this.crunch(.307,-.39,soft);this.crunch(.21,.36,soft,.09+Math.random()*.14);
       }
@@ -2893,16 +2919,25 @@ class Inrun {
     for(const official of [false,true]){
       const name=official?'Starter':'Coach';
       const person=new T.Group();group.add(person);
-      person.position.set(x-(official?3.03:1.59),y+.078,official?-.67:-1.29);
-      person.rotation.y=official?-.44:-.78;
+      person.position.set(x-(official?3.07:1.7),y+.078,official?-.67:-1.29);
+      person.rotation.y=official?-.44:-.59;
       const part=(key,parent)=>{
         const mesh=new T.Mesh(this.view.geos[name+key],this.view.paint);
         parent.add(mesh);mesh.receiveShadow=mesh.castShadow=true;return mesh;
       };
-      part('',person);
-      const head=part('Head',person);head.position.y=1.445;
+      // The Blender mesh stores boots and legs first. Split at the coat
+      // hem so a waist turn never pivots either foot through the snow.
+      const legs=part('',person),body=new T.Group(),waist=new T.Group();
+      person.add(waist);waist.position.y=.74;waist.add(body);body.position.y=-.74;
+      const jacket=part('',body),pos=legs.geometry.attributes.position;
+      let cut=0;
+      while(cut<pos.count&&pos.getY(cut)<.82)cut+=3;
+      while(cut>0&&Math.min(pos.getY(cut-3),pos.getY(cut-2),pos.getY(cut-1))>=.668)cut-=3;
+      legs.geometry=legs.geometry.clone();legs.geometry.setDrawRange(0,cut);
+      const coat=jacket.geometry.clone();coat.setDrawRange(cut,pos.count-cut);jacket.geometry=coat;
+      const head=part('Head',body);head.position.y=1.445;
       const arms=[-1,1].map(s=>{
-        const upper=part('Arm',person);upper.position.set(0,1.293,s*.274);
+        const upper=part('Arm',body);upper.position.set(0,1.293,s*.274);
         const hand=part('Hand',upper);hand.position.y=.31;
         if(official&&s===1){
           const radio=new T.Mesh(new T.BoxGeometry(.075,.16,.085),gear);
@@ -2910,10 +2945,32 @@ class Inrun {
           const whip=new T.Mesh(new T.BoxGeometry(.018,.127,.018),gear);
           radio.add(whip);whip.position.set(0,.131,0);
         }
+        if(!official&&s===-1){
+          const pole=new T.Group();hand.add(pole);pole.position.y=.335;
+          const shaft=new T.Mesh(new T.BoxGeometry(.027,.56,.027),gear);
+          pole.add(shaft);shaft.position.y=.19;
+          const cloth=new T.PlaneGeometry(.53,.35,8,3).translate(-.265,-.175,0);
+          const colors=[];
+          for(let j=0;j<4;j++)for(let i=0;i<9;i++){
+            const color=new T.Color(i===6||i===7?0xfff3c4:0xff480b);
+            colors.push(color.r,color.g,color.b);
+          }
+          cloth.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+          const pennant=new T.Mesh(cloth,new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true}));
+          pole.add(pennant);pennant.position.y=.47;
+          this.flagRig={pole,pennant};
+        }
         return {s,upper,hand};
       });
-      this.staff.push({person,head,arms,official});
+      this.staff.push({person,waist,head,arms,official});
     }
+    // Store the cold-air puffs with the gate so both start positions
+    // share the same local coordinates. Each face gets one staggered breath.
+    this.mist=[[-1.46,1.46,-1.05,.53],[-2.81,1.46,-.51,1.85],[.19,1.53,.08,0]].map(([dx,h,z,offset])=>{
+      const puff=new T.Sprite(new T.SpriteMaterial({color:0xeaf6ff,depthWrite:false,transparent:true}));
+      group.add(puff);
+      return {puff,offset,x:x+dx,y:y+h,z};
+    });
     this.board=document.createElement('canvas');this.board.width=512;this.board.height=170;
     const tex=new T.CanvasTexture(this.board);tex.colorSpace=T.SRGBColorSpace;
     this.display=new T.Mesh(new T.PlaneGeometry(2.34,.778),new T.MeshBasicMaterial({map:tex}));
@@ -2921,29 +2978,71 @@ class Inrun {
   }
   update(r,t){
     if(r.x>-59)return;
-    const send=r.phase==='inrun'&&!r.onBar?Jump.ease(r.t/.55):0;
-    const ready=r.onBar||r.cleared;
-    for(const {head,arms,official} of this.staff){
-      head.rotation.y=.14*Math.sin(1.65*t)+(official?.09:-.14)+.42*send;
-      head.rotation.z=-.086-.038*Math.sin(t*2.7)-.18*send;
+    const {halo,hill}=this.view;
+    if(!this.lens){
+      this.lens=new THREE.Sprite(new THREE.SpriteMaterial({map:halo,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending}));
+      hill.signal.add(this.lens);this.lens.position.z=.18;
+      for(const {puff} of this.mist)puff.material.map=halo;
+    }
+    const flash=StartCue.green(r)?1-Jump.ease(((r.barTime||0)-StartCue.at+r.t)/.56):0;
+    this.lens.material.color.setHex([0xff5335,0xffb122,0x49ff99][StartCue.light(r)]);
+    this.lens.scale.setScalar(.85+.71*flash);
+    this.lens.material.opacity=.62+.34*flash;
+    for(const {puff,offset,x,y,z} of this.mist){
+      const u=((t+offset)%(2.75+.3*offset))/1.19;
+      puff.visible=u<1&&(!offset?r.t<.1:r.t<1.8);
+      if(!puff.visible)continue;
+      puff.position.set(x+u*(.55-.051*r.weather.head),y+.19*u*u-.082*Math.sin(4*u),z+.1*u);
+      puff.scale.set(.24+.87*u,.15+.66*u,1);
+      puff.material.opacity=.52*Jump.ease(u/.23)*(1-Jump.ease(u));
+    }
+    const {ready,sweep,settle,look,follow}=StartCue.motion(r);
+    const lift=ready*(1-sweep),point=sweep*(1-settle);
+    const radio=Jump.ease((r.barTime||0)/.38)*(1-sweep);
+    const nod=Math.sin(sweep*Math.PI);
+    for(const {waist,head,arms,official} of this.staff){
+      const breathe=Math.sin(2.24*t+(official?1.41:0));
+      const shift=Math.sin(t*1.19+(official?2.4:0));
+      waist.rotation.y=.045*shift+(official?-.19*radio:.24*look+.26*follow);
+      waist.rotation.z=-.041+.013*breathe-(official?.052*radio:.12*point+.077*nod+.067*follow);
+      waist.rotation.x=.031*shift+(official?.03*radio:-.058*lift);
+      head.rotation.y=.081*Math.sin(1.6*t)+(official?-.06-.29*look:.33*look-.077)+.32*follow;
+      head.rotation.z=-.09-.024*breathe-.19*nod-.29*follow+(official?-.13*radio:.09*look);
       for(const {s,upper,hand} of arms){
-        const flag=!official&&s===-1;
-        const radio=official&&s===1;
-        const swing=flag?(ready?.78:1.34)+send*1.88:radio?2.27:2.96;
-        upper.rotation.z=-swing+.048*Math.sin(t*2.4+s);
-        upper.rotation.x=s*(flag?.39:.18);
-        hand.rotation.z=flag?.63-.51*send:radio?1.98:.31;
-        hand.rotation.x=-s*.06;
+        const sway=.048*Math.sin(t*2.1+1.2*s+(official?.9:0));
+        upper.rotation.x=s*.18;hand.rotation.x=-s*.06;
+        if(!official&&s===-1){
+          const {pole,pennant}=this.flagRig;
+          upper.rotation.z=-2.76+2.09*lift+1.11*point+sway-.08*nod;
+          hand.rotation.z=.83-.30*lift-.56*point+.21*nod;
+          pole.rotation.z=1.67-1.85*lift-1.94*point;
+          pennant.rotation.z=-pole.rotation.z-hand.rotation.z-upper.rotation.z+.24*point;
+          const a=pennant.geometry.attributes.position;
+          for(let i=0;i<a.count;i++){
+            const d=1-i%9/8,row=Math.floor(i/9)/3;
+            const ripple=Math.sin(10*t-6*d+1.7*row);
+            a.setXYZ(i,-.53*d,-.35*row+d*(.048*ripple-.059+.21*nod),d*(.093*ripple+.062*Math.sin(7*t-4*d)));
+          }
+          a.needsUpdate=true;
+        }else if(official&&s===1){
+          upper.rotation.z=-2.81+.55*radio+sway;
+          hand.rotation.z=1.13+.85*radio;
+          hand.rotation.x=-.29*radio;
+        }else{
+          upper.rotation.z=-2.98+sway-.20*point+.09*look;
+          hand.rotation.z=.37+.035*breathe+.21*look+.09*point;
+        }
       }
     }
-    const state=(r.lower?6:7)+' '+(ready?'READY':send?'GO':'HOLD');
+    const lit=StartCue.light(r);
+    const state=(r.lower?6:7)+' '+['HOLD','READY','GO'][lit];
     if(state===this.state)return;
     this.state=state;
     const c=this.board.getContext('2d');
     c.fillStyle='#071926';c.fillRect(0,0,512,170);
     c.fillStyle='#b0ccdf';c.font='bold 36px Arial';c.fillText('START   /   HS 140',24,46);
     c.fillStyle='#ffffff';c.font='bold 86px Arial';c.fillText('0'+state[0],20,137);
-    c.fillStyle=ready||send?'#76ffae':'#ffbd47';c.font='bold 67px Arial';c.fillText(state.slice(2),168,133);
+    c.fillStyle=['#ff775d','#ffbd47','#76ffae'][lit];c.font='bold 67px Arial';c.fillText(state.slice(2),168,133);
     this.display.material.map.needsUpdate=true;
   }
 }
@@ -3382,7 +3481,7 @@ class Hill3D {
     this.flock.position.set(22+((t*3.35)%86),-r.y-15+Math.sin(.76*t)*1.5,-46);
     this.flock.rotation.y=-.83;
     this.flock.children.forEach((wing,j)=>wing.rotation.x=wing.scale.z*(.54*Math.sin(Math.floor(j/2)+t*6.5)-.28));
-    this.signal.material.color.setHex(r.phase==='gate'?(r.cleared?0xffb400:0xff2509):r.t<.88?0x32ff72:0xff2509);
+    this.signal.material.color.setHex([0xff2509,0xffb400,0x32ff72][StartCue.light(r)]);
     for(const [batch,list] of this.arms)if(batch.parent.visible){
       let shown=0;
       for(const [arm,s,p] of list){
@@ -4069,7 +4168,7 @@ function createScene(canvas){
     close();resetInput();document.activeElement?.blur();
     run=new Run(prefs.wind,prefs.snow,meet.seed,prefs,lower);
     scene.spray.length=0;
-    run.start();run.onBar=true;stage='';remainder=0;
+    run.start();run.onBar=true;run.barTime=0;stage='';remainder=0;
     $('round').textContent='Round '+meet.round;
     $('bib').textContent='#'+meet.player.bib;
     updateMenu();refreshHud();measure();
@@ -4372,7 +4471,7 @@ function createScene(canvas){
         setLabel('action',r.timing);
         setLabel('hint',r.recontact?'Tuck again for speed':r.hop>0?'Hold both skis level':'Keep both skis up');
       }else{
-        setLabel('hint',r.onBar?(key?'Space or pull both down':'Tap or pull both down'):
+        setLabel('hint',r.onBar?(!StartCue.green(r)?'Watch the coach':key?'Go · Space or pull both down':'Go · Tap or pull both down'):
           hot?(key?'Space now':'Sweep up or tap now'):
           aiming?(r.toLip<.155?'Push now!':'Aim for the gold zone'):
           (r.tuck>.72?'Hold your tuck':'Pull both down to tuck'));
@@ -4416,6 +4515,7 @@ function createScene(canvas){
       const step=1/120;
       while(remainder>=step&&active()){
         keyboard(step);
+        if(run.onBar)run.barTime+=step;
         if(run.onBar&&run.left.y<-.48&&run.right.y<-.48)run.onBar=false;
         if(!run.onBar)run.step(step);
         remainder-=step;
