@@ -2,6 +2,15 @@
 
 [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?fps=1)
 
+## 17 December 2026 · Giant slalom carving and speed
+
+Turn response now separates ski edge angle from body lean. Tip the sticks into a turn, let the outside leg take the load, then ease off and cross over to the new edges. The arcs outside the dials indicate each ski's share of the load. The amber ring marks the more heavily weighted ski.
+
+- In `slalom.js`, the 120 Hz solver tracks lateral body lean and roll velocity with a damped spring. Loading changes the effective turn radius and grip. Edge reversals briefly reduce pressure while the skier rises. Coordinated turns retain more speed, while mismatched edges and excessive demand still produce slip. This is a tuned model, not measured equipment data.
+- `piste.js` flexes the inside leg and extends the outside leg. The chase view lowers and closes in with speed, widens in a tuck and follows the turn with a slight delay. The camera rises during the edge change. Reduced motion uses the previous stable view without banking, vibration or speed streaks.
+- Each tail now leaves a track based on that ski's bite and slip. Granules inherit velocity from the ski, spray out across the slope and settle with gravity and air drag. A fixed pool of soft sprites samples the entire wake. Edge sound moves toward the loaded ski and stronger wind follows speed. This update is confined to slalom.
+- `node slalom-test.cjs` checks pressure transfer in both directions, including the interval when the edges have changed but body weight is still crossing over. The same scripted inputs cleared all 60 gates in 1:26.21, previously 1:33.69. These are regression times. Physical phone performance and subjective handling still need playtesting.
+
 ## 17 December 2026 · Shared architecture and giant slalom
 
 The original URL opens ski jumping. The sport link under the title switches disciplines. Giant slalom is a separate event with a perspective chase camera, two race courses, ski tracks, wind, edge spray, time splits, a personal best and 12 simulated competitors. Jumping retains its original physics, competition, athlete animation, camera and controls.
@@ -62,6 +71,7 @@ This repository hosts the generated playable files. The editable project lives i
 
 ## Next work
 
+- Test short and long turns on the steep sections. Watch whether the outside pressure ring swaps naturally and the next gate stays visible through the powder.
 - Playtest slalom on physical phones with Low Power Mode off. Review turns in the fastest sector, thumb travel, spray visibility and long-session performance. Keep jump tuning unchanged.
 - Add another alpine course using the existing skier and timing system. Evaluate downhill or super-G next. Their rules, gate spacing and speed should be set separately.
 - The current single-file bundle includes both sports and shares assets. As art grows, consider separately cached sport packs with an offline download option. Preserve direct links and the standalone version.

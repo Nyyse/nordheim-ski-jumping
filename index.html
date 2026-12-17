@@ -374,6 +374,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .gs-ranks{max-height:23vh;overflow:auto;touch-action:pan-y;padding:0 8px;background:#0b2041;border-radius:8px}
 .gs-ranks div{display:flex;justify-content:space-between;padding:.3em;border-bottom:1px solid #ffffff16;font-variant-numeric:tabular-nums}
 .gs-ranks .me{color:var(--gold)}
+#game[data-sport=gs][data-phase=racing] .lift-ring{display:block;opacity:.84}
 
 
 </style>
@@ -4610,8 +4611,8 @@ const GS=(()=>{
  class Run{
   constructor(number=1,practice=false){
    Object.assign(this,{number,practice,gates:course(number),next:0,x:0,z:0,yaw:0,speed:0,t:0,
-    phase:'ready',misses:0,tuck:0,turn:0,skid:0,bank:0,drop:0,flash:0,split:0,elapsed:0})
-   this.skis=[-1,1].map(side=>({side,x:0,y:0,edge:0,lean:0,load:.5,slip:0,angle:0}))
+    phase:'ready',misses:0,tuck:0,turn:0,skid:0,bank:0,rollRate:0,pressure:0,release:0,drop:0,flash:0,split:0,elapsed:0})
+   this.skis=[-1,1].map(side=>({side,x:0,y:0,edge:0,lean:0,load:.5,bite:0,slip:0,angle:0}))
    this.points=Array.from({length:4},()=>({x:0,z:0}))
    this.positions()
   }
@@ -4642,25 +4643,39 @@ const GS=(()=>{
    this.tuck=clamp(.44+.56*lean)
    const disagreement=abs(l.edge-r.edge)*.5
    const snow=clamp((abs(this.z)-11)/7)
+   // Legs roll the skis first. The centre of mass follows on a damped
+   // spring, keeping weight on the old outside ski until the crossover.
+   const pace=clamp(this.speed/21)
+   const aim=steer*(.41+.59*pace)
+   this.rollRate+=dt*(215*(aim-this.bank)-24*this.rollRate)
+   this.bank=clamp(this.bank+dt*this.rollRate,-1,1)
+   const shift=clamp(.77*this.bank+.23*steer,-1,1)
+   const crossing=clamp(abs(this.rollRate)/6)*(1-abs(this.bank))
+   this.release+=(crossing-this.release)*(1-exp(-dt*16))
+   const loaded=abs(shift)*(.35+.65*pace)*(1-.44*this.release)
+   this.pressure+=(loaded-this.pressure)*(1-exp(-dt*10))
    let force=0
    for(const s of this.skis){
-     // The outside ski carries more load. Opposing edges scrub speed.
-     s.load=clamp(.5-s.side*steer*.24+.13*(s.lean-lean),.1,.9)
-     const grip=clamp(.98-.28*snow-.18*abs(s.lean-lean)-.13*Math.max(0,-s.lean)-.22*disagreement,.43,1)
-     const demand=s.edge*this.speed*this.speed/(13+5*this.tuck)
-     const limit=22*grip
-     s.slip=clamp(disagreement*.86+abs(demand)*.006+Math.max(0,abs(demand)-limit)/26)
+     s.load=clamp(.5-s.side*shift*.39+.13*(s.lean-lean),.08,.92)
+     const grip=clamp(1-.28*snow-.18*abs(s.lean-lean)-.11*Math.max(0,-s.lean)-.22*disagreement,.43,1)
+     // A flexed, loaded edge tightens the arc. Flat skis glide through
+     // the direction change, while opposing edges plough and lose speed.
+     const flex=.91+.26*s.load+.12*this.pressure
+     const demand=s.edge*this.speed*this.speed*flex/(13+5*this.tuck)
+     const limit=(20+6*s.load)*grip
+     s.slip=clamp(disagreement*.79+abs(s.edge-this.bank)*.16+Math.max(0,abs(demand)-limit)/35)
+     s.bite=clamp(abs(s.edge)*s.load*(.42+.74*pace)*(1-.36*this.release)+.32*s.slip)
      force+=s.load*clamp(demand,-limit,limit)
    }
    this.skid=l.slip*l.load+r.slip*r.load
-   const target=clamp(force/Math.max(5,this.speed)-1.57*this.yaw,-1.85,1.85)
-   this.turn+=(target-this.turn)*(1-exp(-dt*17))
+   const target=clamp(force/Math.max(5,this.speed)-(1.56-.23*this.pressure)*this.yaw,-1.85,1.85)
+   this.turn+=(target-this.turn)*(1-exp(-dt*15))
    this.yaw=clamp(this.yaw+this.turn*dt,-.91,.91)
    for(const s of this.skis)s.angle=this.yaw+.085*s.edge+.065*(s.edge-steer)
-   this.bank+=(clamp(force/19,-1,1)-this.bank)*(1-exp(-dt*7))
-   const slope=grade(this.x),drag=(.0068-.0038*this.tuck)*this.speed*this.speed
-   const accel=9.81*slope*cos(this.yaw)/hypot(1,slope)-.39-drag-2.4*this.skid-1.3*snow-.032*abs(force)
+   const slope=grade(this.x),drag=(.0065-.00395*this.tuck)*this.speed*this.speed
+   const accel=9.81*slope*cos(this.yaw)/hypot(1,slope)-.33-drag-2.2*this.skid-1.3*snow-.018*abs(force)
    this.speed=clamp(this.speed+accel*dt,3,36)
+
    const prev=this.x
    this.x+=dt*this.speed*cos(this.yaw)/hypot(1,slope)
    this.z+=dt*this.speed*sin(this.yaw)
@@ -4875,8 +4890,9 @@ class Piste extends Alpine{
     const axis=end.clone().sub(a);m.position.copy(a);m.scale.y=axis.length()/len
     m.quaternion.setFromUnitVectors(up,axis.normalize())
   }
-  const hip=new V(-.22-.13*k,.94-.25*k-.105*Math.abs(b),.39*b)
-  const shoulder=hip.clone().add(new V(.17+.34*k,.51-.31*k,.12*b))
+  // Flex the inside leg, extend the outside one and rise through transition.
+  const hip=new V(-.20-.12*k-.05*r.pressure,.94-.23*k-.174*r.pressure+.084*r.release,.49*b)
+  const shoulder=hip.clone().add(new V(.17+.32*k-.06*r.pressure,.51-.30*k+.045*r.pressure,.084*b))
   bone(skier.suit,hip,shoulder,.54)
   skier.head.position.copy(shoulder).add(new V(.11+.11*k,.218-.106*k,0))
   skier.head.rotation.set(.13*b,-.18*b,-.09-.14*k)
@@ -4884,12 +4900,13 @@ class Piste extends Alpine{
    const a=r.skis[i],foot=new V(0,.022,s*.214)
    ski.position.copy(foot);ski.scale.x=.736;ski.rotation.set(.69*a.edge,-a.angle+r.yaw,0,'YXZ')
    boot.position.copy(foot);boot.rotation.set(.46*a.edge,-a.angle+r.yaw,0,'YXZ')
-   const knee=new V(.09+.08*k+.038*a.lean,.57-.1*k+.055*b*s-.035*a.lean,s*.158+.175*a.edge)
+   const inside=b*s
+   const knee=new V(.085+.08*k+.038*a.lean+.125*inside,.56-.077*k+.054*inside-.032*a.lean+.043*r.release,s*.184+.146*a.edge+.102*b)
    bone(shin,knee,foot.clone().add(new V(-.018,.203,.077*a.edge)),.46)
    bone(thigh,hip.clone().add(new V(0,0,.099*s)),knee,.48)
-   const sh=shoulder.clone().add(new V(-.034,-.024-.065*b*s,.21*s))
-   const elbow=sh.clone().add(new V(-.14,-.26,.16*s))
-   const hand=elbow.clone().add(new V(.32+.05*a.lean,-.13+.28*k-.07*s*b,s*(.12-.23*k)))
+   const sh=shoulder.clone().add(new V(-.034,-.024-.081*b*s,.21*s))
+   const elbow=sh.clone().add(new V(-.14+.075*inside,-.26,.16*s+.055*b))
+   const hand=elbow.clone().add(new V(.32+.05*a.lean,-.13+.28*k-.125*inside,s*(.12-.23*k+.15*r.pressure)))
    bone(arm,sh,elbow,.31);bone(fore,elbow,hand,.38)
    const pole=this.poles[i],tip=hand.clone().add(new V(-.83-.29*k,-.74+.36*k,.23*s))
    tip.y=Math.max(.04,tip.y);bone(pole,hand,tip,1);pole.position.lerp(tip,.5)
@@ -4898,6 +4915,12 @@ class Piste extends Alpine{
  makeEffects(){
   const T=THREE
   this.powder=[]
+  this.reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  this.follow=0;this.roll=0
+  const wind=new T.BufferGeometry()
+  wind.setAttribute('position',new T.BufferAttribute(new Float32Array(240),3))
+  this.windLines=new T.LineSegments(wind,new T.LineBasicMaterial({transparent:true,depthWrite:false,color:0xfffcf6}))
+  this.windLines.frustumCulled=false;this.world.add(this.windLines)
   const drift=new T.BufferGeometry()
   this.flakes=Array.from({length:220},()=>[Math.random(),Math.random(),Math.random()])
   drift.setAttribute('position',new T.BufferAttribute(new Float32Array(660),3))
@@ -4907,6 +4930,12 @@ class Piste extends Alpine{
   g.setAttribute('position',new T.BufferAttribute(new Float32Array(3*750),3))
   g.setAttribute('color',new T.BufferAttribute(new Float32Array(3*750),3))
   this.crystals=new T.Points(g,new T.PointsMaterial({size:.052,vertexColors:true,transparent:true,opacity:.84,depthWrite:false}))
+  this.crystals.material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      diffuseColor.a*=1.-smoothstep(.18,.50,length(gl_PointCoord-.5));
+      #include <opaque_fragment>
+    `)
+  }
   this.crystals.frustumCulled=false;this.world.add(this.crystals)
   this.plumes=Array.from({length:this.mobile?15:23},()=>{
     const m=new T.Sprite(new T.SpriteMaterial({map:this.halo,depthWrite:false,color:0xf6fcff,transparent:true}))
@@ -4933,15 +4962,16 @@ class Piste extends Alpine{
    }
    const last=this.trail[this.trail.length-1]
    if(!last||Math.hypot(last.x-r.x,last.z-r.z)>.115){
-    this.trail.push({x:r.x,z:r.z,angle:r.yaw,spread:r.skid})
+    this.trail.push({x:r.x,z:r.z,angle:r.yaw,cuts:r.skis.map(s=>s.bite*.65+s.slip*.35)})
     if(this.trail.length>180)this.trail.shift()
     this.ruts.forEach((m,i)=>{
      const g=m.geometry,p=g.attributes.position
-     this.trail.forEach(({x,z,angle,spread},k)=>{
+     this.trail.forEach(({x,z,angle,cuts},k)=>{
+       const spread=cuts[i]
        for(let j=0;j<5;j++){
-         const offset=(i?1:-1)*.214+(j-2)*(.043+.06*spread)
+         const offset=(i?1:-1)*.214+(j-2)*(.041+.077*spread)
          const u=x-Math.sin(angle)*offset
-         p.setXYZ(5*k+j,u,GS.height(u)+.017+(j===1||j===4?.021+.036*spread:0),z+Math.cos(angle)*offset)
+         p.setXYZ(5*k+j,u,GS.height(u)+.017+(j===1||j===4?.021+.053*spread:0),z+Math.cos(angle)*offset)
        }
      })
      g.setDrawRange(0,24*(this.trail.length-1));p.needsUpdate=true
@@ -4954,16 +4984,35 @@ class Piste extends Alpine{
      particles.setXYZ(i,x,GS.height(x)+wrap(v-this.time*(.11+.06*w))*10,r.z+wrap(w-(r.z-.42*this.time)/25)*25-12.5)
    }
    particles.needsUpdate=true
+   // Fast, low streaks move with the snow surface outside the racing line.
+   const rush=Jump.ease((r.speed-10)/17)
+   this.windLines.visible=!this.reduce.matches&&rush>.02
+   if(this.windLines.visible){
+     const pos=this.windLines.geometry.attributes.position
+     for(let i=0;i<40;i++){
+       const [u,v,w]=this.flakes[i]
+       const x=r.x-5+wrap(u-(r.x+this.time*2)/20)*20
+       const z=r.z+(i%2?1:-1)*(2.1+v*6.3),h=.18+w*1.41
+       const end=x+(.28+1.03*v)*rush
+       pos.setXYZ(2*i,x,GS.height(x)+h,z);pos.setXYZ(2*i+1,end,GS.height(end)+h,z)
+     }
+     pos.needsUpdate=true;this.windLines.material.opacity=.28*rush
+   }
    const rnd=Math.random
    for(const s of r.skis){
-     const bite=Math.abs(s.edge)*s.load*1.4+s.slip
-     const amount=dt*r.speed*(5+40*bite)
+     const bite=s.bite
+     const amount=dt*r.speed*(3+67*bite+13*s.slip)
      for(let j=rnd();j<amount&&this.powder.length<740;j++){
+       // Fan from the loaded tail, inheriting its travel before air drag.
        const side=Math.abs(s.edge)>.12?-Math.sign(s.edge):s.side
-       const x=r.x-.63+rnd()*.44,z=r.z+s.side*.214-(r.x-x)*Math.sin(s.angle)
-       const v=r.speed*(.09+.49*rnd()),life=.24+rnd()*.37
-       this.powder.push({x,y:GS.height(x)+.048,z,vx:v,vy:-v*GS.grade(x)+rnd()*(1.15+4.65*bite),
-         vz:v*Math.sin(r.yaw)+side*rnd()*(1.4+6*bite),life,total:life,bite})
+       const tail=.34+rnd()*.49,across=s.side*.214
+       const x=r.x-tail*Math.cos(s.angle)-across*Math.sin(r.yaw)
+       const z=r.z+across*Math.cos(r.yaw)-tail*Math.sin(s.angle)
+       const loft=rnd()**1.33,life=.25+rnd()*.36+.15*bite
+       const v=r.speed*(.17+.46*rnd()),spray=(.65+rnd()*.6)*(.62+10.5*bite)*(1-.30*loft)*side
+       const vx=v*Math.cos(s.angle)-spray*Math.sin(s.angle)
+       this.powder.push({x,y:GS.height(x)+.053,z,vx,vy:-vx*GS.grade(x)+.42+loft*(1+5.1*bite),
+         vz:v*Math.sin(s.angle)+spray*Math.cos(s.angle),life,total:life,bite})
      }
    }
    const g=this.crystals.geometry,a=g.attributes.position,c=g.attributes.color
@@ -4974,13 +5023,21 @@ class Piste extends Alpine{
      if(q.life<=0||q.y<GS.height(q.x))continue
      this.powder[count]=q;a.setXYZ(count,q.x,q.y,q.z)
      const u=q.life/q.total;c.setXYZ(count,.79+.51*u,.86+.33*u,1)
-     if(count%9===0&&mist<this.plumes.length){
-       const m=this.plumes[mist++];m.visible=true;m.position.set(q.x,q.y,q.z)
-       const d=.84+(1-u)*(1.96+q.bite*1.7);m.scale.set(d,d*.8,1);m.material.opacity=u*(.39+.6*q.bite)
-     }
      count++
    }
    this.powder.length=count
+   // Sample the full wake, including the fresh cut right at each tail.
+   // Reuse a fixed set of soft sprites even on a hard braking turn.
+   const stride=Math.max(5,Math.ceil(count/this.plumes.length))
+   for(let i=count-1;i>=0;i-=stride){
+     const q=this.powder[i],u=q.life/q.total
+     if(q.bite<.055||u<.15)continue
+     const m=this.plumes[mist++];m.visible=true
+     m.position.set(q.x,q.y,q.z)
+     const d=.58+(1-u)*(2.7+q.bite*3.4)
+     m.scale.set(d*1.45,d*.94,1)
+     m.material.opacity=u*(.32+.89*q.bite)
+   }
    while(mist<this.plumes.length)this.plumes[mist++].visible=false
    a.needsUpdate=c.needsUpdate=true;g.setDrawRange(0,count)
  }
@@ -4988,11 +5045,22 @@ class Piste extends Alpine{
    this.adapt(dt);this.time+=dt
    const x=r.x,y=GS.height(x),z=r.z,cam=this.camera,aspect=this.w/this.h
    const overview=r.phase==='menu',speed=GS.clamp(r.speed/28)
-   const d=overview?4.9:6.35+speed*1.38
-   const lead=overview?0:Math.sin(r.yaw)*.23
-   cam.position.set(x-d,GS.height(x-d)+(overview?1.68:2.98+speed*.5),z-d*lead+(overview?3.3:0))
-   cam.aspect=aspect;cam.fov=overview?42:44+speed*6;cam.updateProjectionMatrix()
+   const dynamic=!overview&&!this.reduce.matches
+   const rush=dynamic?Jump.ease((r.speed-5)/21):0
+   if(this.run!==r)this.follow=this.roll=0
+   this.follow+=(Math.sin(r.yaw)-this.follow)*(1-Math.exp(-dt*6.7))
+   this.roll+=(r.bank-this.roll)*(1-Math.exp(-dt*7))
+   const lead=overview?0:dynamic?.29*this.follow+.065*r.bank:Math.sin(r.yaw)*.23
+   const d=overview?4.9:dynamic?6.15-1.35*rush+.33*r.release:6.35+speed*1.38
+   const lift=dynamic?2.91-.65*rush-.19*r.pressure+.1*r.release:2.98+speed*.5
+   const sway=dynamic?.46*(this.follow-Math.sin(r.yaw))-.19*this.roll:0
+   cam.position.set(x-d,GS.height(x-d)+(overview?1.68:lift),z-d*lead+(overview?3.3:sway))
+   cam.aspect=aspect;cam.fov=overview?42:dynamic?44+10*rush+2*r.tuck*rush:44+speed*6;cam.updateProjectionMatrix()
    cam.lookAt(x+9,GS.height(x+9)-.36,z+9*lead+(overview?-1.68:0))
+   if(dynamic){
+     cam.rotateZ(-.057*this.roll)
+     cam.translateY((.006+.011*r.skid)*rush*(Math.sin(2.16*x)+.54*Math.sin(3.43*x)))
+   }
    this.world.background.repeat.set(.78,.77)
    this.world.background.offset.set(.11+lead*.15,.09)
    this.key.target.position.set(x+7,y-2,z);this.key.position.set(x+27,y+15,z-34)
@@ -5168,6 +5236,7 @@ Winter.register('gs','Giant Slalom',()=>{
      s.nub.style.transform=move(a.x*k,a.y*k)
      s.ideal.hidden=!r.practice;s.ideal.style.transform=move(aim*s.radius*.89,0)
      s.el.classList.toggle('loaded',a.load>.62)
+     s.ring.style.strokeDasharray=(100*a.load).toFixed(1)+' 100'
    })
  }
  function sound(){
@@ -5177,10 +5246,10 @@ Winter.register('gs','Giant Slalom',()=>{
    if(!on)return
    if(!contact&&audio.samples.ski)contact=audio.voice(audio.samples.ski,1,0,1,0,4000,0,true)
    if(!crowd&&audio.samples.stadium)crowd=audio.voice(audio.samples.stadium,0,0,1,0,4200,0,true)
-   contact?.set(.17+.37*speed+.36*r.skid,2000+3600*r.skid,.77+.42*speed)
-   contact?.pan(-.4*r.bank);crowd?.set(.06+.36*GS.clamp((r.x-760)/80),5200,1)
+   contact?.set(.15+.32*speed+.26*r.pressure+.42*r.skid,1800+2100*r.pressure+3600*r.skid,.77+.48*speed+.07*r.pressure,.047)
+   contact?.pan(.78*(r.skis[1].load-r.skis[0].load));crowd?.set(.06+.36*GS.clamp((r.x-760)/80),5200,1)
    audio.wind.set(.035+.13*speed,450+1700*speed,.89)
-   audio.air.set(.17*speed*speed,850+2400*speed,.87+.3*speed)
+   audio.air.set(.26*speed*speed,850+3400*speed,.87+.47*speed)
    if(r.next!==lastGate){audio.chime(r.lastMiss?241:1100,.062);lastGate=r.next}
  }
  function frame(now){
