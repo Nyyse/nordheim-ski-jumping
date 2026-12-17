@@ -1,6 +1,27 @@
-# Nordheim K120 · Project handoff
+# Nordheim Winter Games · Project handoff
 
-[Play](https://nyyse.github.io/nordheim-ski-jumping/) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?fps=1)
+[Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?fps=1)
+
+## 17 December 2026 · Shared architecture and giant slalom
+
+The original URL opens ski jumping. The sport link under the title switches disciplines. Giant slalom is a separate event with a perspective chase camera, two race courses, ski tracks, wind, edge spray, time splits, a personal best and 12 simulated competitors. Jumping retains its original physics, competition, athlete animation, camera and controls.
+
+### How to ski
+
+Use one thumb per ski. Move both left or right to carve. Push up to tuck and reduce drag. Pull down to stand taller. Steering with one ski, leaning differently on each ski and applying opposing edges affect grip, load and speed. Release to return toward neutral. On a keyboard use WASD and the arrow keys. In practice the green dots suggest steering and a miss lets you continue. Only race results count toward the saved best.
+
+### Rules and scope
+
+Based on the [FIS Alpine ICR, November 2026](https://assets.fis-ski.com/f/252177/x/aaa441df78/icr-17-11-2026.pdf), especially articles 611.3, 661.4, 901, 903 and 906. This is a playable rules subset.
+
+- Two runs use different layouts on one 840 m horizontal course with a 260 m drop. Each has 30 alternating red and blue gates with 8 m openings. Each gate has two pairs of poles with panels. The thin dye stripe marks the passage line.
+- At 120 Hz the solver interpolates crossings of each boot and both ski tips separately. Missing a gate in race mode disqualifies the racer. Leaving the course or missing the finish gives a DNF. The game estimates the finish beam crossing from skier position and records hundredths. Lower combined time wins. Equal times share a place.
+- The opponents run the same solver with different steering and tuck profiles. The event uses a small local field. It omits scheduled start windows, seeding and start-order procedures, race jury decisions, equipment checks, ski loss and falls. It is not a homologated event.
+- `slalom.js` computes edge force, outside-ski loading, fore/aft weight transfer, drag, gravity and slip. The force and grip constants are tuned for play. `piste.js` draws a groomed surface, raised banks and two moving strips for compressed tracks. Loaded edges throw ballistic particles and fading powder into the air. This is a visual approximation of snow displacement, without persistent terrain deformation.
+
+### Testing
+
+Run `node slalom-test.cjs` for course checks, scripted clean runs, all rival finishes, missed and straddled gates, practice, independent steering and posture. After packaging, run `node gs-browser.cjs` for touch, keyboard, pause on rotation, a missed gate, an accelerated two-run race and switching back to jumping offline. Pass the public base URL as an argument to test the live version. `gs-preview.cjs` and `gs-carve.cjs` capture scenes and measure rendering work. The tests use synthetic inputs. A desktop mobile viewport cannot establish sustained iPhone frame rates.
 
 ## 17 December 2026 · Coach and starter
 
@@ -30,53 +51,17 @@ This repository hosts the generated playable files. The editable project lives i
 1. Run `node pose-test.cjs` for glove contact and arm and leg clearance. Inspect `node pose-preview.cjs` and repeat with `--lower`. Check the gate, push-off, tuck and takeoff.
 2. Run `node package-mobile.cjs` and `node offline-test.cjs`. The browser checks use the local Playwright setup. Test two-thumb input and landscape rotation.
 3. Update this file in the editable project with the change, implementation, test findings and next work for every release. Keep the notes suitable for a public repository.
-4. Run `publish-github.ps1` with a descriptive commit message. It runs the simulation, takeoff, camera and pose checks, packages the game and pushes the release and notes to main. GitHub Pages serves the root. Run `node live-check.cjs` after deployment.
+4. Run `publish-github.ps1` with a descriptive commit message. It runs the simulation, takeoff, camera, pose, signal and slalom checks, packages the game and pushes the release and notes to main. GitHub Pages serves the root. Run `node live-check.cjs` after deployment.
 
-## Blueprint for additional sports
+## How to add another sport
 
-This is a proposal. The current build boots straight into ski jumping. Its competition logic, input hints, skier animation, camera and sound cues depend on jump-specific state. A second sport still needs integration work.
+1. Add a pure rules and physics module like `slalom.js`. It should support deterministic inputs and headless tests. Keep event-specific terms, equipment, rankings and course formats inside the module.
+2. Register an event with `Winter.register(id, label, mount)` before `boot.js` runs. Include the scripts in `index.html` so the package builder embeds them. `winter.js` selects the event using the sport query parameter, adds the menu links and provides the fixed clock, FPS counter, twin-stick measurements and keyboard mapping. The selected event alone starts a renderer, audio and frame loop. Switching reloads the bundle to release resources.
+3. Supply the event's scene, input interpretation, HUD and results. The jump adapter is `game.js`, the race adapter is `race.js`. Both use the shared HTML shell and Alpine rendering setup. `Piste.buildCourse()` replaces the jump hill and effects, retaining the models, light rig, powder texture and adaptive pixel budget. Slalom requires WebGL 2. The jump still supports the Canvas fallback. Use separate versioned storage keys per event.
+4. Add simulation checks to the release script and test offline launches, switching, pause, rotation and two-thumb input in both directions. Check that adding the sport has no effect on jump results.
 
-### Shared game code
+## Next work
 
-Keep one browser loop, pause and rotation handling, touch and keyboard input collection, audio device, graphics budget and shared preferences. Offer reusable snow, sky, lights, crowds and result components. Put the interpretation of gestures inside each discipline. Keep the current jumping controls and default URL working.
-
-### Sports and disciplines
-
-A sport groups related disciplines. Each discipline defines rules, controls and scoring. Courses and event formats are data under a discipline. For example, alpine skiing could contain giant slalom and downhill. A new giant slalom course should only need a terrain profile, gate positions, finish and conditions. A new sport can have a different camera, movement model and equipment.
-
-A proposed entry for the event registry looks like this.
-
-```js
-{
-  id: 'alpine/giant-slalom',
-  courses: ['training-slope'],
-  load: () => import('./alpine/giant-slalom.js')
-}
-```
-
-The loaded module would provide `createEvent({course, seed, settings, services})`. Each instance would own these operations.
-
-| Operation | Responsibility |
-| --- | --- |
-| handleInput(action) | Translate touch or keys into discipline controls |
-| step(dt) | Advance movement, rules and timing at a fixed step |
-| draw(frame) | Update venue, athlete, camera and discipline-specific effects |
-| hud() | Return labels, prompts, indicators and units |
-| result() | Report finish status, rank, display value and breakdown |
-| dispose() | Release audio, listeners and GPU resources before switching |
-
-Keep ranking with the discipline. Ski jumping ranks higher points first. Giant slalom ranks eligible racers by lower combined time and handles missed gates separately. Store personal bests by discipline, course and rules version.
-
-### Suggested implementation order
-
-1. Wrap the existing jump in the proposed interface. Compare seeded takeoff, landing and score results to the current build before changing the menu.
-2. Build one short giant slalom course with linked turns, edge grip, gate checks, split times and a finish. Use it to identify what really belongs in shared code.
-3. Add a sport picker and load only the selected sport's models and audio. The current packager inlines every script, so this needs an updated web build and versioned offline caching for each pack. Preserve a standalone ski jumping build.
-4. Test switching from jumping to slalom and back, including offline restarts, pause, rotation, audio cleanup and memory use on a phone. Add further courses once both events work end to end.
-
-## Next playtests
-
-- Check the flag and radio gesture in landscape at both gates, including an immediate push-off and a long wait. Verify that pause freezes the cue.
-- Check the seated silhouette and glove release on small phones at both gates. Look for any contact between the near glove and thigh during the first half-second.
-- Compare frame pacing over several consecutive jumps on different phones with Low Power Mode off. Record device, browser and affected jump phase before changing detail levels.
-- Preserve the current flight and landing feel while iterating on the approach. No engine migration is currently planned for this build.
+- Playtest slalom on physical phones with Low Power Mode off. Review turns in the fastest sector, thumb travel, spray visibility and long-session performance. Keep jump tuning unchanged.
+- Add another alpine course using the existing skier and timing system. Evaluate downhill or super-G next. Their rules, gate spacing and speed should be set separately.
+- The current single-file bundle includes both sports and shares assets. As art grows, consider separately cached sport packs with an offline download option. Preserve direct links and the standalone version.
