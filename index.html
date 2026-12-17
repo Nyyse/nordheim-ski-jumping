@@ -398,6 +398,42 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-width:760px){.split{top:calc(env(safe-area-inset-top,0px) + 58px)}}
 .toast.beat{top:auto;bottom:calc(max(4%,env(safe-area-inset-bottom)) + 92px);letter-spacing:.08em;color:#7dffb0;background:#071b37c4;padding:.25em .8em;border-radius:99px;border:1px solid #39e58c88;text-shadow:none}
 #game[data-sport=jump] .callout{top:22%}
+/* Home: pick an event */
+#game[data-sport=home]>:not(.home){display:none!important}
+.home{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:clamp(14px,3vh,30px);
+  padding:max(var(--top),env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(var(--pad),env(safe-area-inset-left));
+  background:linear-gradient(#435993,#ed9981 46%,#ffe3a6 60%,#dfe9f7 60.2%,#f4f8ff);color:white}
+.home-sky,.home-snow{position:fixed;left:0;width:100%;pointer-events:none}
+.home-sky{top:0;height:60%;object-fit:cover;object-position:50% 100%}
+.home-snow{inset:0;height:100%}
+.home>header,.home-modes,.home-cards{position:relative;z-index:1}
+.home>header{margin-top:auto;text-align:center;text-shadow:0 3px 12px #092b5766}
+.home>header .eyebrow{justify-content:center}
+.home>header h1{margin:.06em 0 .05em}
+.home>header p{margin:0;font-weight:700;font-size:clamp(15px,2.2vh,22px);letter-spacing:.06em}
+.home-modes{display:flex;gap:8px;padding:5px;border-radius:100px;background:#0b234566;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.home-modes button{color:white;font:700 clamp(14px,1.9vh,18px) Barlow,sans-serif;border-color:transparent;background:transparent}
+.home-modes button[aria-checked=true]{background:var(--gold);color:var(--night)}
+.home-modes button:disabled{opacity:.62}
+.home-modes b{font-size:.7em;letter-spacing:.1em;text-transform:uppercase;background:#ffffff2e;border-radius:6px;padding:.15em .45em;margin-left:.4em}
+.home-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));max-width:860px;margin-bottom:auto;gap:clamp(14px,2.4vw,28px);width:100%}
+.home-card{display:flex;flex-direction:column;text-decoration:none;color:var(--night);background:#fbfdff;border-radius:22px;overflow:hidden;
+  box-shadow:0 18px 40px #0c2a5547,0 2px 0 #ffffff inset;transition:transform .18s,box-shadow .18s}
+.home-card .art{background:linear-gradient(#83cbed,#d9effa);aspect-ratio:16/7.2;display:flex}
+.home-card .art svg{width:100%;height:100%}
+.home-card .body{flex:1;display:flex;flex-direction:column;padding:clamp(14px,2.2vh,22px) clamp(16px,2vw,24px)}
+.home-card small{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#4d6a92}
+.home-card h2{font-size:clamp(34px,5.4vh,52px);margin:.1em 0 .14em;color:#0d274b}
+.home-card p{margin:0;font-size:clamp(14px,1.9vh,17px);line-height:1.4;color:#2e4566}
+.home-card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:auto;padding-top:clamp(12px,2vh,20px);gap:10px;font-weight:700;font-size:15px;color:#4d6a92}
+.home-card .foot b{display:inline-flex;align-items:center;gap:.5em;font:400 20px Race,Impact,sans-serif;text-transform:uppercase;background:var(--gold);color:var(--night);border-radius:100px;padding:.45em 1.1em}
+.home-card .foot b svg{width:.8em;height:.8em}
+.home-card .dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin:0 .25em 0 .5em;vertical-align:-.08em}
+.dot.gold{background:#f5c22c}.dot.silver{background:#b9c4d3}.dot.bronze{background:#cf8a4f}
+.home-card:focus-visible{outline:3px solid white;outline-offset:4px}
+@media(hover:hover){.home-card:hover{transform:translateY(-5px);box-shadow:0 26px 50px #0c2a555e}}
+@media(max-height:520px){.home{gap:10px}.home>header h1{font-size:40px}.home>header p{display:none}.home-card .art{aspect-ratio:16/4.4}.home-card p{display:none}.home-card h2{font-size:30px}.home-card .foot{padding-top:8px}}
+.events .home-link{background:#ffd343e6;color:var(--night)}
 
 </style>
   
@@ -4161,11 +4197,68 @@ const Winter=(()=>{
    }
  }
  function register(id,label,mount){events.set(id,{label,mount})}
+ const link=key=>{
+   const url=new URL(location.href)
+   if(key)url.searchParams.set('sport',key);else url.searchParams.delete('sport')
+   return url.href
+ }
+ const read=key=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
+ // Home: pick an event and a mode. No renderer or audio starts here, so the
+ // page opens fast and each event still loads into a fresh document.
+ const cards={
+   jump:{place:'Nordheim K120 · HS140',text:'Ride the inrun, time the take-off, balance both skis in flight and stick the telemark against 49 jumpers.',
+     best:()=>{const b=read('nordheim.mobile.1').best;return b?b.toFixed(1)+' m':''},
+     art:'<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 18 62 52q10 6 14 4l84 34H0Z" fill="#e8f1ff"/><path d="M0 18 62 52q10 6 14 4" stroke="#2b4a7a" stroke-width="3" fill="none"/><path d="M98 66 160 90M110 70l2-6m14 12 2-6m14 12 2-6" stroke="#4d7ad1" stroke-width="2"/><g transform="translate(92 26) rotate(16)"><path d="M-22 4 24 -2M-20 8 26 2" stroke="#ffb400" stroke-width="3" stroke-linecap="round"/><path d="M-6 0 14-6" stroke="#e8402a" stroke-width="7" stroke-linecap="round"/><circle cx="18" cy="-8" r="4" fill="#e8402a"/></g></svg>'},
+   gs:{place:()=>typeof GS==='undefined'?'Nordheim':'Nordheim · '+GS.drop+' m drop · '+GS.course(1).length+' gates',text:'Two runs down a winding mountain course: the Wall, a forest traverse, the knoll, the gully and a stadium finish.',
+     best:()=>{const p=read('nordheim.gs.v2'),m=p.medals||{};return (p.best&&typeof GS!=='undefined'?GS.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
+     art:'<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 90C40 70 30 50 70 40S120 20 160 0V90Z" fill="#e8f1ff"/><path d="M14 88C50 70 36 52 74 42S118 22 150 6" stroke="#9fb7de" stroke-width="2" stroke-dasharray="5 5" fill="none"/><g stroke-width="3"><path d="M40 72v-12m6 12V60" stroke="#e72126"/><path d="M84 46V34m6 12V34" stroke="#0458d5"/><path d="M118 28V18m5 10V18" stroke="#e72126"/></g><g transform="translate(60 60) rotate(-24)"><path d="M-10 6 12 6M-8 10 14 10" stroke="#ffb400" stroke-width="2.5" stroke-linecap="round"/><path d="M0 4 4-8" stroke="#e8402a" stroke-width="7" stroke-linecap="round"/><circle cx="5" cy="-13" r="3.6" fill="#e8402a"/></g></svg>'}
+ }
+ function home(){
+   const game=$('game');game.dataset.sport='home';game.dataset.phase='home'
+   document.title='Nordheim · Winter Games'
+   const prefs=read('nordheim.home.v1'),mode=prefs.mode==='online'?'ai':prefs.mode||'ai'
+   const page=document.createElement('section');page.className='home'
+   page.innerHTML='<canvas class="home-sky" width="2048" height="876" aria-hidden="true"></canvas><canvas class="home-snow" aria-hidden="true"></canvas>'
+    +'<header><div class="eyebrow"><svg><use href="#mountain"/></svg>Nordheim</div><h1>Winter Games</h1><p>Pick your event</p></header>'
+    +'<div class="home-modes" role="radiogroup" aria-label="Opponents">'
+    +'<button role="radio" aria-checked="'+(mode==='ai')+'" data-mode="ai" class="glass">Vs AI field</button>'
+    +'<button role="radio" aria-checked="false" data-mode="online" class="glass" disabled>Online <b>Soon</b></button></div>'
+    +'<nav class="home-cards" aria-label="Events">'+[...events].map(([key,item])=>{
+      const c=cards[key]||{place:'',text:'',best:()=>'',art:''},best=c.best()
+      return '<a class="home-card" href="'+link(key)+'" data-sport-link="'+key+'"><div class="art">'+c.art+'</div><div class="body"><small>'+(typeof c.place==='function'?c.place():c.place)+'</small><h2>'+item.label+'</h2><p>'+c.text+'</p>'
+        +'<div class="foot"><span>'+(best?'Best '+best:'No result yet')+'</span><b>Play <svg><use href="#play"/></svg></b></div></div></a>'
+    }).join('')+'</nav>'
+   game.appendChild(page)
+   const sky=page.querySelector('.home-sky').getContext('2d')
+   if(typeof drawRange==='function')drawRange(sky,1)
+   page.querySelector('.home-modes').onclick=e=>{
+     const b=e.target.closest('button');if(!b||b.disabled)return
+     for(const x of page.querySelectorAll('.home-modes button'))x.setAttribute('aria-checked',String(x===b))
+     try{localStorage.setItem('nordheim.home.v1',JSON.stringify({mode:b.dataset.mode}))}catch{}
+   }
+   // Light snowfall over the painted valley. Stops when motion is reduced.
+   const canvas=page.querySelector('.home-snow'),ctx=canvas.getContext('2d')
+   const flakes=Array.from({length:120},()=>[Math.random(),Math.random(),.4+Math.random()*1.6])
+   const still=matchMedia('(prefers-reduced-motion: reduce)').matches
+   function fall(now){
+     const w=canvas.width=canvas.clientWidth,h=canvas.height=canvas.clientHeight
+     ctx.fillStyle='#ffffffcc'
+     for(const f of flakes){
+       const x=((f[0]+Math.sin(now/3000+f[2]*9)*.02+now*.00001*f[2])%1)*w,y=((f[1]+now*.00004*f[2])%1)*h
+       ctx.beginPath();ctx.arc(x,y,f[2],0,7);ctx.fill()
+     }
+     if(!still&&page.isConnected)requestAnimationFrame(fall)
+   }
+   requestAnimationFrame(fall)
+ }
  function boot(){
-   const id=events.has(params.get('sport'))?params.get('sport'):'jump'
+   if(!events.has(params.get('sport')))return home()
+   const id=params.get('sport')
    const event=events.get(id)
    $('game').dataset.sport=id
    const nav=document.createElement('nav');nav.className='events';nav.setAttribute('aria-label','Choose sport')
+   const back=document.createElement('a');back.href=link('');back.className='glass home-link'
+   back.textContent='‹  Home';nav.appendChild(back)
    for(const [key,item] of events){
      if(key===id)continue
      const url=new URL(location.href);url.searchParams.set('sport',key)

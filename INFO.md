@@ -1,6 +1,16 @@
 # Nordheim Winter Games · Project handoff
 
-[Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?fps=1)
+[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+
+## 17 December 2026 · Pick your game
+
+The root URL now opens a home screen instead of ski jumping. It shows one card per registered event, built from `Winter.register`, so a new event appears there automatically.
+
+- **Cards:** artwork, venue details, a short description and the player's best result from that event's own save (jump distance from `nordheim.mobile.1`, giant slalom time and medal counts from `nordheim.gs.v2`). Play opens `?sport=<id>` in a fresh page load.
+- **Mode switch:** "Vs AI field" is selected and stored in `nordheim.home.v1`. "Online" is shown with a Soon label and disabled until a server exists.
+- **Look:** the painted dusk valley from `ridge.js` with light canvas snowfall, which stops when reduced motion is set. No WebGL, Three.js scene or audio starts on the home screen, so it opens quickly. Layout covers desktop, landscape phones (two compact cards) and portrait (stacked, scrolling).
+- **Navigation:** each event's menu has a gold "‹ Home" link before the other-sport link. `?sport=jump` and `?sport=gs` still open an event directly. The service worker strips query strings, so moving from Home to an event works offline.
+- **Tests:** browser tests that expected the root to open jumping now load `?sport=jump`. `offline-test.cjs` and `live-check.cjs` start at Home, check both cards and tap into ski jumping. Event-switch taps skip the Home link.
 
 ## 17 December 2026 · A real giant slalom course, powder and broadcast feel
 
@@ -51,7 +61,7 @@ Playtest feedback said the giant slalom still felt like a straight road with gat
 ### Next work
 
 - Playtest the Wall and the gully on a phone. Check that bends are readable at speed, that the side-slope drift feels fair and that the knoll landing is not punishing.
-- Add a "pick your game" home screen and a mode choice: play against the AI field (current) or online. Online play needs a small real-time or turn-based server, for example sharing ghost runs and daily leaderboards. GitHub Pages can only host the client.
+- Online mode (the home screen's disabled option). It needs a small real-time or turn-based server, for example sharing ghost runs and daily leaderboards. GitHub Pages can only host the client.
 - Record the player's best run as a ghost and show live gaps against it.
 - Consider time of day and snowfall options for the giant slalom, as the jump already has.
 
@@ -76,7 +86,7 @@ Turn response now separates ski edge angle from body lean. Tip the sticks into a
 
 ## 17 December 2026 · Shared architecture and giant slalom
 
-The original URL opens ski jumping. The sport link under the title switches disciplines. Giant slalom is a separate event with a perspective chase camera, two race courses, ski tracks, wind, edge spray, time splits, a personal best and 12 simulated competitors. Jumping retains its original physics, competition, athlete animation, camera and controls.
+The original URL opened ski jumping until the home screen was added (see Pick your game). The sport link under the title switches disciplines. Giant slalom is a separate event with a perspective chase camera, two race courses, ski tracks, wind, edge spray, time splits, a personal best and 12 simulated competitors. Jumping retains its original physics, competition, athlete animation, camera and controls.
 
 ### How to ski
 

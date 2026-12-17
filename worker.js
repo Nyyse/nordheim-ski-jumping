@@ -1,4 +1,4 @@
-const prefix='nordheim-'+self.registration.scope+'-',name=prefix+'d93b669547d1';
+const prefix='nordheim-'+self.registration.scope+'-',name=prefix+'e6c0ae8a052b';
 const files=['index.html','app.webmanifest','peak-180.png','peak-192.png','peak-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(name).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
