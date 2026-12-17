@@ -2,6 +2,16 @@
 
 [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?fps=1)
 
+## 17 December 2026 · Slalom valley, snow and speed
+
+The slalom course now descends into a 3D valley. The near piste rolls and banks gently, and the skier, gate lines and ski tracks follow that surface. Distant peaks move in perspective with the turns. Cold shadows, groomed ridges, old turn marks, wind-packed snow and ice glints give the foreground a stronger sense of motion.
+
+- In `piste.js`, `makeValley()` builds a continuous low-poly valley beneath the course and past the finish. The sky uses a directional sunset shader. The detailed snow meshes extend farther than the dense forest and fences so there is no abrupt end to the terrain at the scenery cutoff. `PisteSnow` is a shared visual surface. The physics solver still uses the same course grade, timing and gate coordinates.
+- The camera moves lower and closer as speed rises. Field of view widens from 42 degrees toward 67 degrees in a fast tuck, with a brief extra pulse at each panel. Tapered wind streaks follow the direction of travel at the edges of the screen. They use one small mesh without a fullscreen image copy. Reduced motion keeps the stable chase view and hides both sets of streaks.
+- `race.js` drives helmet noise, stereo wind and a pitch sweep from speed, turns and proximity to the nearest panel. The passing rush replaces the repeated successful-gate chime. Missed gates in practice retain their alert.
+- Run `node gs-speed-test.cjs` after packaging to check the high-speed field of view, wind layers, Web Audio gain, mute and reduced motion. `node gs-carve.cjs` checks the fast section. A mobile viewport on the test computer rendered about 276,000 triangles in the sampled turn. Check sustained speed on a real phone before drawing performance conclusions.
+- Next playtest the gate sight lines at full tuck, the contrast of the blue panels on shaded snow and whether the peripheral streaks feel comfortable on a small screen. The ski jumping renderer and race rules were left unchanged.
+
 ## 17 December 2026 · Giant slalom carving and speed
 
 Turn response now separates ski edge angle from body lean. Tip the sticks into a turn, let the outside leg take the load, then ease off and cross over to the new edges. The arcs outside the dials indicate each ski's share of the load. The amber ring marks the more heavily weighted ski.
