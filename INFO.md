@@ -2,6 +2,14 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 18 December 2026 · Biathlon stride, stadium and shooting
+
+- Removed unused cloud and spray sprites at the start. Nearby fans wave as the racer passes.
+- The skier transfers weight over the supporting ski and leaves pressure-dependent tracks. Pole tips anchor in world space until the arm reaches its limit.
+- The skier lowers the poles, settles onto the mat, shoulders the rifle and turns toward the exit on departure. The scope fades during setup and departure.
+- The 50 m range has numbered target bays, wind pennants and two neighbouring athletes. These are visual stand-ins. Target centres are now 145 mm apart for 115 mm faces. The scope, target boards and scoring share the same positions.
+- Run node bi-contact.cjs after packaging to check ski clearance, planted pole drift and track geometry. Run node biathlon-test.cjs for race logic and node bi-browser.cjs for the full browser sprint.
+
 ## 18 December 2026 · Biathlon terrain and athlete corrections
 
 - Trail.surfaceY samples the triangle under a world point. The athlete follows the longitudinal and cross slopes, with separate pitch and clearance for each ski. Pole tips and nearby props use the same mesh. The vertical tile skirts have separate normals and the far mountains no longer overlap the course.

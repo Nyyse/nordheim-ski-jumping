@@ -449,7 +449,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #game[data-sport=bi] .tv-sub{background:#071b37c8;border-radius:5px;padding:.3em .7em;font:700 clamp(10px,1.6vh,13px)/1.1 inherit;letter-spacing:.08em;text-transform:uppercase;width:max-content;max-width:100%}
 #game[data-sport=bi] .tv-shots{display:flex;gap:8px}
 #game[data-sport=bi] .tv-shots:empty{display:none}
-#game[data-sport=bi] .tv-shots span{display:flex;align-items:center;gap:4px;background:#071b37c8;border-radius:20px;padding:4px 8px 4px 6px}
+#game[data-sport=bi] .tv-shots span{display:flex;align-items:center;gap:7px;background:#071b37c8;border-radius:20px;padding:4px 8px 4px 6px}
 #game[data-sport=bi] .tv-shots em{font:800 11px/1 inherit;font-style:normal;opacity:.75;margin-right:2px}
 #game[data-sport=bi] .tv-shots i{width:clamp(11px,2.1vh,16px);height:clamp(11px,2.1vh,16px);border-radius:50%;background:#15181d;box-shadow:0 0 0 2px #ffffffcc}
 #game[data-sport=bi] .tv-shots i.hit{background:#f6f8fb;box-shadow:0 0 0 2px #3fe28c}
@@ -7004,7 +7004,7 @@ const BI=(()=>{
  }
  const OUT=(()=>{const p=LAP.place(JOIN);return new Path('out',[J,[J[0]+5,J[1]],[J[0]+18,J[1]-7],[p.x-14,p.z+1.5],[p.x-4,p.z-4*sin(LAP.heading(JOIN))],[p.x,p.z]],flat,s=>3.5)})()
  const SPLITS=[420,830]
- const SHOTS=5,PRONE=22.5,STANDING=57.5,SPACING=110,PLATE=[-2,-1,0,1,2].map(i=>i*SPACING)
+ const SHOTS=5,PRONE=22.5,STANDING=57.5,SPACING=145,PLATE=[-2,-1,0,1,2].map(i=>i*SPACING)
  // Physiology and skiing. An elite holds ~320 W; a pole push adds a burst.
  const BODY={mass:76,mu:.028,cda:.5,tuck:.28,auto:342,vo2:400,threshold:350,hrRest:62,hrMax:192,force:240,stroke:150}
  const format=cs=>{cs=max(0,floor(cs));const h=floor(cs/360000),m=floor(cs/6000)%60,s=floor(cs/100)%60,c=cs%100;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')+'.'+String(c).padStart(2,'0')}
@@ -7119,7 +7119,7 @@ const BI=(()=>{
      }
    }else if(this.s>=P.length){
      const extra=this.s-P.length
-     if(P.id==='range'){this.s=P.length;this.d=this.yaw=this.turn=0;this.hits=[0,0,0,0,0];this.phase='setup';this.setup=0;this.speed=0;this.arrive=this.t;this.emit({type:'arrive',bout:this.bout});this.split(10+this.bout,0,0)}
+     if(P.id==='range'){this.s=P.length;this.d=this.yaw=this.turn=0;this.hits=[0,0,0,0,0];this.aim={x:-SPACING*2+(this.bout?-60:-40),y:(this.bout?90:55),vx:0,vy:0};this.wander=null;this.phase='setup';this.setup=0;this.speed=0;this.arrive=this.t;this.emit({type:'arrive',bout:this.bout});this.split(10+this.bout,0,0)}
      else if(P.id==='exit'||P===PEN_PATH){
        if(P===PEN_PATH)this.penLeft--
        if(this.penLeft>0){this.switch(PEN_PATH,extra);this.emit({type:'loop',left:this.penLeft})}
@@ -7141,7 +7141,7 @@ const BI=(()=>{
      this.setup+=dt
      if(this.setup>=(this.bout===0?4.2:3.2)){
        this.phase='shoot';this.chambered=true;this.fired=0;this.hits=[0,0,0,0,0];this.shots=[]
-       this.aim={x:-SPACING*2+(this.bout?-60:-40),y:(this.bout?90:55),vx:0,vy:0}
+       this.wander=null
        this.wind=(this.windSeed=(this.windSeed||this.bib*1.7)+1.3,7*sin(this.windSeed*3.1))
        this.emit({type:'ready',bout:this.bout})
      }
@@ -7158,7 +7158,7 @@ const BI=(()=>{
    // The player's left stick moves the rifle; the body adds sway. A 3.5 kg
    // rifle has inertia: the sight eases into a move and drifts to a stop.
    const k=this.sticks[0],stand=this.bout===1
-   const rate=stand?80:60,ease=1-exp(-dt/(stand?.2:.26))
+   const rate=stand?100:76,ease=1-exp(-dt/(stand?.2:.26))
    this.aim.vx=(this.aim.vx||0)+(k.x*rate-(this.aim.vx||0))*ease;this.aim.vy=(this.aim.vy||0)+(k.y*rate-(this.aim.vy||0))*ease
    this.aim.x+=this.aim.vx*dt;this.aim.y+=this.aim.vy*dt
    this.aim.x=clamp(this.aim.x,-420,420);this.aim.y=clamp(this.aim.y,-300,300)
@@ -7461,6 +7461,35 @@ const Biathlete=(()=>{
 // the trail runs, coarse tiles elsewhere and a far ring of mountains. All
 // snow is SnowKit snow; groomed where the trail is, powder everywhere else.
 class Trail extends Piste{
+  // Only animate nearby supporters. Batched sleeves pivot at the shoulder.
+ buildCheering(){
+   const T=THREE
+   this.sleeves=new T.InstancedMesh(this.geos.Sleeve,this.paint,this.mobile?320:600)
+   this.sleeves.frustumCulled=false;this.sleeves.count=0
+   this.world.add(this.sleeves);this.wave=new T.Object3D()
+ }
+ cheering(r){
+   const m=this.sleeves,o=this.wave,at=this.camera.position
+   let n=0
+   if(!this.fanEye||this.fanEye.distanceToSquared(at)>9){
+     this.fanEye=at.clone()
+     const dist=f=>(f[0]-at.x)**2+(f[2]-at.z)**2
+     this.nearFans=this.fanSpots.filter(f=>dist(f)<51**2).sort((a,b)=>dist(a)-dist(b)).slice(0,m.instanceMatrix.count/2)
+   }
+   for(const [x,y,z,yaw] of this.nearFans){
+     const h=yaw+Math.PI/2
+     const d=(x-at.x)**2+(z-at.z)**2
+     if(d>48*48||n+2>m.instanceMatrix.count)continue
+     const excite=1-Jump.ease((Math.sqrt(d)-6)/27),phase=x*2.5+z*3
+     for(const s of [-1,1]){
+       o.position.set(x+Math.cos(h)*s*.21,y+1.14,z-Math.sin(h)*s*.21)
+       const swing=Math.sin(this.time*(5+.8*Math.cos(phase))+phase+s*.4)
+       o.rotation.set(.25,h,-s*(2.44-1.94*excite+.38*swing),'YXZ')
+       o.updateMatrix();m.setMatrixAt(n++,o.matrix)
+     }
+   }
+   m.count=n;m.instanceMatrix.needsUpdate=true
+ }
  buildCourse(){
   const T=THREE
   this.camera=new T.PerspectiveCamera(50,1,.13,5200)
@@ -7480,12 +7509,12 @@ class Trail extends Piste{
   this.key.shadow.mapSize.set(this.mobile?1024:2048,this.mobile?1024:2048)
   Object.assign(this.key.shadow.camera,{left:-this.shadowSpan,right:this.shadowSpan,top:this.shadowSpan,bottom:-this.shadowSpan,far:260})
   this.key.shadow.camera.updateProjectionMatrix();this.key.shadow.normalBias=.04
-  // The biathlete replaces the ski jumper the base renderer builds.
+ // The biathlete replaces the ski jumper the base renderer builds.
   this.world.remove(this.rider);this.rider=new Biathlete(18)
   this.frame=new T.Group();this.world.add(this.frame);this.frame.add(this.rider)
   this.contact=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:this.halo,color:0x1d2850,transparent:true,opacity:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))
   this.contact.renderOrder=2;this.rider.add(this.contact)
-  this.seed=91;this.batches=new Map()
+  this.fanSpots=[];this.seed=91;this.batches=new Map()
   this.box=new T.BoxGeometry();this.cone=this.coneTree();this.boxPaint=new T.MeshLambertMaterial()
   this.sections=[];this.markers=[]
   this.index()
@@ -7497,6 +7526,26 @@ class Trail extends Piste{
   this.flush(this.world,this.batches)
   this.makeKit()
   this.makeEffects()
+  // Alpine clouds and unused spray sprites otherwise stack at the start gate.
+  for(const pool of [this.clouds,this.plumes,this.smoke,this.clouds2]){
+    for(const m of pool){this.world.remove(m);m.material.dispose()}
+    pool.length=0
+  }
+  this.flurry.material.size=.045
+  this.flurry.material.opacity=.48
+  this.windLines.visible=false
+  this.buildCheering()
+  // Pose two neighbouring competitors once. Only draw them near the range.
+  this.neighbours=[]
+  for(const bout of [0,1]){
+    const athlete=new Biathlete(12+11*bout),frame=new T.Group(),run=new BI.Run()
+    frame.add(athlete);this.world.add(frame)
+    const path=BI.approach(15)
+    Object.assign(run,{path,s:path.length,phase:'shoot',bout})
+    const view=Object.create(this)
+    view.frame=frame;view.rider=athlete;view.makeKit();view.pose(run)
+    this.neighbours.push(frame)
+  }
   this.world.traverse(o=>{if(o.material)for(const m of [].concat(o.material))SnowKit.light(m)})
  }
  // Spatial hash of lap samples, for the nearest trail point to any spot,
@@ -7702,6 +7751,7 @@ class Trail extends Piste{
            if(this.rand()>dn*(1-row*.15)*.62)continue
            const off=w+2.2+row*.8+this.rand()*.35,q2=L.place(s+this.rand()*1.8,side*off),y2=this.surfaceY(q2.x,q2.z)
            this.put(b,fans[Math.floor(this.rand()*6)],q2.x,y2-.05,q2.z,1,1,1,null,-th+side*Math.PI/2+(this.rand()-.5)*.7)
+           this.fanSpots.push([q2.x,y2,q2.z,-th+side*Math.PI/2])
            if(this.rand()<.11)flagSpots.push([q2.x,y2,q2.z,-th+side*Math.PI/2])
          }
        }else if(s%6===0){
@@ -7758,6 +7808,7 @@ class Trail extends Piste{
  }
  makeStadium(){
    const T=THREE,b=this.batches,box=this.box
+   this.flags=[]
    // Range: 30 mats and lane boards, a target line under a roof, a snow berm behind.
    for(let i=0;i<BI.LANES;i++){
      const x=BI.laneX(i)
@@ -7765,6 +7816,16 @@ class Trail extends Piste{
      const sign=new T.Mesh(new T.PlaneGeometry(.36,.22),this.label(String(i+1),i%2?'#184375':'#9d2832'))
      sign.position.set(x-1.21,.57,BI.MAT_Z+1.4);sign.rotation.y=Math.PI
      this.world.add(sign)
+     const number=sign.clone()
+     number.position.set(x,2.92,BI.TARGET_Z-.61);number.scale.set(6,6,1);this.world.add(number)
+     const edge=x-BI.LANE_W/2
+     for(let z=BI.MAT_Z+3;z<BI.TARGET_Z-2;z+=4)
+       this.put(b,box,edge,.008,z,.06,.016,2.6,0x7897bd)
+     for(const dz of [10,30]){
+       this.put(b,box,edge,.78,BI.MAT_Z+dz,.035,1.56,.035,0x293c55)
+       const flag=new T.Mesh(new T.PlaneGeometry(.54,.15).translate(.27,0,0),new T.MeshBasicMaterial({color:i%2?0xeb4836:0x1460ac,side:T.DoubleSide}))
+       flag.position.set(edge,1.48,BI.MAT_Z+dz);this.world.add(flag);this.flags.push(flag)
+     }
      this.put(b,box,x-1.21,.25,BI.MAT_Z+1.4,.05,.5,.05,0x203048)
      this.put(b,box,x,1.2,BI.TARGET_Z,.9,.32,.1,0xf1f3f6)
      this.put(b,box,x,.55,BI.TARGET_Z,.1,1.1,.1,0x2a2f3a)
@@ -7772,24 +7833,34 @@ class Trail extends Piste{
    const span=BI.LANES*BI.LANE_W+6,mid=BI.laneX((BI.LANES-1)/2)
    this.put(b,box,mid,2.1,BI.TARGET_Z+.6,span,.18,2.2,0x5d4635)
    for(let i=0;i<=BI.LANES;i+=3)this.put(b,box,BI.laneX(i)-BI.LANE_W/2,1,BI.TARGET_Z,.12,2,.12,0x503a2e)
-   this.put(b,box,mid,2.3,BI.TARGET_Z+6,span+16,4.6,10,0x435a72)
+   this.put(b,box,mid,2.85,BI.TARGET_Z-.43,span,1.36,.32,0x142948)
+   this.put(b,box,mid,3.6,BI.TARGET_Z-.43,span+.4,.16,1,0xe0edff)
+   this.put(b,box,mid,1.8,BI.TARGET_Z+6,span+16,3.6,10,0x435a72)
+   for(const side of [-1,1]){
+     const x=mid+side*(span/2+1)
+     this.put(b,box,x,1,71,.28,2,49,0x18355c)
+     for(const z of [52,83]){
+       this.put(b,box,x,6,z,.25,12,.25,0x213654)
+       this.put(b,box,x,12,z,4,1.6,.4,0x273855)
+       for(let j=-2;j<=2;j++)this.put(b,box,x+j*.74,12,z-.25,.62,1.2,.15,0xfff6cf)
+     }
+   }
    this.put(b,box,mid,.2,BI.TARGET_Z-.8,span,.4,.3,0x324a78)
    // Black-dot target plates: one shared texture; the player's lane is live.
    const tex=document.createElement('canvas');tex.width=256;tex.height=64
-   const paint=(canvas,hits)=>{const c=canvas.getContext('2d');c.fillStyle='#f4f5f7';c.fillRect(0,0,256,64);for(let i=0;i<5;i++){c.fillStyle=hits&&hits[i]?'#f4f5f7':'#111';c.beginPath();c.arc(32+i*48,32,hits&&hits[i]?0:16,0,7);c.fill();c.strokeStyle='#c9ccd2';c.lineWidth=3;c.beginPath();c.arc(32+i*48,32,18,0,7);c.stroke()}}
+   const paint=(canvas,hits)=>{const c=canvas.getContext('2d');c.fillStyle='#f4f5f7';c.fillRect(0,0,256,64);for(let i=0;i<5;i++){c.fillStyle=hits&&hits[i]?'#f4f5f7':'#111';c.beginPath();c.arc(128+BI.PLATE[i]*256/860,32,hits&&hits[i]?0:BI.STANDING*256/860,0,7);c.fill();c.strokeStyle='#c9ccd2';c.lineWidth=3;c.beginPath();c.arc(128+BI.PLATE[i]*256/860,32,18.5,0,7);c.stroke()}}
    const draw=hits=>paint(tex,hits);draw(null)
    const plateMap=new T.CanvasTexture(tex);plateMap.colorSpace=T.SRGBColorSpace
-   const plates=new T.InstancedMesh(new T.PlaneGeometry(.86,.2),new T.MeshBasicMaterial({map:plateMap}),BI.LANES)
+   const plates=new T.InstancedMesh(new T.PlaneGeometry(.86,.215),new T.MeshBasicMaterial({map:plateMap}),BI.LANES)
    const o=new T.Object3D()
    for(let i=0;i<BI.LANES;i++){o.position.set(BI.laneX(i),1.2,BI.TARGET_Z-.06);o.rotation.set(0,Math.PI,0);o.updateMatrix();plates.setMatrixAt(i,o.matrix)}
    this.world.add(plates)
    this.liveTex=document.createElement('canvas');this.liveTex.width=256;this.liveTex.height=64
    this.drawPlate=hits=>{paint(this.liveTex,hits);this.livePlate.material.map.needsUpdate=true}
    const liveMap=new T.CanvasTexture(this.liveTex);liveMap.colorSpace=T.SRGBColorSpace
-   this.livePlate=new T.Mesh(new T.PlaneGeometry(.86,.2),new T.MeshBasicMaterial({map:liveMap}));this.livePlate.rotation.y=Math.PI
+   this.livePlate=new T.Mesh(new T.PlaneGeometry(.86,.215),new T.MeshBasicMaterial({map:liveMap}));this.livePlate.rotation.y=Math.PI
    this.world.add(this.livePlate);this.drawPlate([0,0,0,0,0])
    // Wind flags on the range.
-   this.flags=[]
    for(const dz of [12,26,40])for(const x of [BI.laneX(0)-4,BI.laneX(BI.LANES-1)+4]){
      this.put(b,box,x,1.6,BI.MAT_Z+dz,.05,3.2,.05,0x2b3346)
      const f=new T.Mesh(new T.PlaneGeometry(.7,.35),new T.MeshLambertMaterial({color:0xff6a2a,side:T.DoubleSide}));f.position.set(x,3,BI.MAT_Z+dz);this.world.add(f);this.flags.push(f)
@@ -7815,7 +7886,7 @@ class Trail extends Piste{
    for(let row=0;row<10;row++)for(let x=-173;x<95;x+=2.2){
      const z=-16-row*1.5,y=.5+row*.8
      this.put(b,box,x,(y-.2)/2,z,2.15,y+.2,1.4,row%2?0x2a3c63:0x324a78)
-     if(this.rand()<.82)this.put(b,this.crowdGeo[Math.floor(this.rand()*6)],x,y+.05,z,1,1,1,null,Math.PI/2+(this.rand()-.5)*.6)
+     if(this.rand()<.82){this.fanSpots.push([x,y,z,-Math.PI/2]);this.put(b,this.crowdGeo[Math.floor(this.rand()*6)],x,y+.05,z,1,1,1,null,-Math.PI/2+(this.rand()-.5)*.6)}
    }
    // Wax cabins and team cabins west of the stadium, a big screen and TV tower.
    const r=new T.BufferGeometry(),rp=[-.5,0,-.5,.5,0,-.5,0,1,-.5, .5,0,.5,-.5,0,.5,0,1,.5,
@@ -7825,7 +7896,7 @@ class Trail extends Piste{
    this.glass=new T.BoxGeometry();this.glass.userData.material=new T.MeshBasicMaterial({color:0xffb45e});this.glass.userData.noShadow=true
    for(let i=0;i<9;i++)this.house(b,-260+i*14,-66-(i%2)*4,0,.9,[0x7a5236,0x8c3b2e,0x3d5a7a][i%3])
    this.put(b,box,60,7,-40,14,8,.6,0x111a2a);this.put(b,box,60,3,-40.4,.6,6,.6,0x2b3346)
-   this.screen=new T.Mesh(new T.PlaneGeometry(13,7.2),new T.MeshBasicMaterial({color:0x1a2c55}));this.screen.position.set(60,7,-39.6);this.world.add(this.screen)
+   this.screen=new T.Mesh(new T.PlaneGeometry(13,7.2),this.label('NORDHEIM  /  SPRINT','#163964'));this.screen.position.set(60,7,-39.6);this.world.add(this.screen)
  }
  // The biathlete's kit lives on the model; nothing extra to build here.
  makeKit(){this.plants=[{on:false,x:0,z:0},{on:false,x:0,z:0}];this.armWas=[0,0];this.armVel=[0,0]}
@@ -7849,9 +7920,11 @@ class Trail extends Piste{
     return a.clone().addScaledVector(dir,x).addScaledVector(pv,h)
   }
   // Shooting blend: 0 skiing, 1 in position.
-  const setting=r.phase==='setup'?Jump.ease(r.setup/(r.bout===0?3.4:2.4)):r.phase==='shoot'?1-Jump.ease((r.leave||0)/(r.bout===0?2.4:1.6)):0
+  const leaving=(r.leave||0)/(r.bout===0?2.4:1.6)
+  const setting=r.phase==='setup'?Jump.ease(r.setup/(r.bout===0?3.4:2.4)):r.phase==='shoot'?1-Jump.ease(leaving/.75):0
   const prone=r.bout===0,stand=setting*(prone?0:1),lie=setting*(prone?1:0)
-  const ski=r.phase==='ski',k=ski?r.tuck:0,glide=1-k
+  const ski=r.phase==='ski',k=ski?r.tuck:0,glide=(1-k)*(ski?Jump.ease(r.speed/2):0)
+  const stow=Jump.ease(setting/.38),aim=Jump.ease((setting-.24)/.76)
   const climb=BI.clamp(grade/.1,0,1)*(ski?1:0)
   // Leg cycles per second: quicker, shorter steps on the climbs.
   const cad=ski?(.5+.38*climb+.18*BI.clamp(r.speed/9))*(1-.9*k):0
@@ -7859,47 +7932,56 @@ class Trail extends Piste{
   const ph=this.stride,sw=Math.sin(ph)
   // Arms follow the sticks; without input, the auto rhythm poles every step.
   const manual=this.manual=Math.max((this.manual||0)*Math.exp(-wall*1.2),Math.min(1,Math.abs(r.sticks[0].y)+Math.abs(r.sticks[1].y)))
-  const auto=Math.cos(2*ph)
+  const auto=Math.cos(2*ph)*(1-climb)+Math.cos(ph)*climb
   const arms=[0,1].map(i=>BI.clamp(manual*r.arms[i]+(1-manual)*auto*glide,-1,1))
   arms.forEach((a,i)=>{const v=(a-this.armWas[i])/Math.max(wall,1e-3);this.armVel[i]+=(v-this.armVel[i])*(1-Math.exp(-wall*18));this.armWas[i]=a})
   // Driving down on the poles crunches the torso.
-  const crunch=ski?arms.reduce((s,a,i)=>s+(this.armVel[i]<-.4?(1-a)*.5:0),0)/2*glide:0
+  const force=ski?arms.reduce((s,a,i)=>s+(this.armVel[i]<-.4?(1-a)*.5:0),0)/2*glide:0
+  const crunch=this.compression=((this.compression||0)+(force-(this.compression||0))*(1-Math.exp(-wall*12)))
   // The frame already follows the terrain. Rotate about its local normal.
   skier.position.set(0,0,0)
-  skier.rotation.set(0,-r.yaw*(1-setting),0)
+  const pivot=Jump.ease((leaving-.7)/.3)
+  if(pivot&&!this.exitAngle)this.exitAngle=h-BI.exit(r.lane).heading(0)
+  skier.rotation.set(0,-r.yaw*(1-setting)+pivot*(this.exitAngle||0),0)
   const onMat=P.id==='range'?Jump.ease((2.5-(P.length-r.s))/.8):
     P.id==='exit'?Jump.ease((2.5-r.s)/.8):0
-  const shift=-.11*sw*glide*(1-.35*climb)*(1-setting)
-  let hip=new V(-.1-.1*k,.9-.07*glide*Math.abs(sw)-.05*climb-.3*k-.06*crunch,shift)
+  skier.updateWorldMatrix(true,false)
+  const transfer=Math.tanh(1.6*sw)/.922*glide
+  const shift=-.19*transfer
+  let hip=new V(-.1-.1*k,.914-.108*transfer**2-.055*climb-.31*k-.084*crunch,shift)
   const lean=.36+.24*climb+.34*crunch+.8*k
-  let shoulder=hip.clone().add(new V(.55*Math.sin(lean),.55*Math.cos(lean),shift*.3))
+  let shoulder=hip.clone().add(new V(.55*Math.sin(lean),.55*Math.cos(lean),shift*.45))
   if(setting){
     hip.lerp(prone?new V(-.42,.15,.02):new V(.01,.96,-.03),setting)
     shoulder.lerp(prone?new V(.12,.24,.04):new V(-.01,1.47,.03),setting)
   }
+  const kneel=4*lie*(1-lie),bendToStow=Math.sin(Math.PI*Jump.ease(setting/.74))
+  hip.y-=.04*kneel+(prone?.05:.21)*bendToStow;shoulder.y-=.04*kneel+(prone?.21:.46)*bendToStow
+  hip.x-=.12*kneel;shoulder.x+=.08*kneel+.18*bendToStow
   hip.y+=.06*onMat;shoulder.y+=.06*onMat
   bone(skier.suit,hip,shoulder,.54)
   // Head: eyes on the trail ahead; on the cheek piece at the range.
   const head=shoulder.clone().add(new V(.09+.1*k,.2-.06*k,shift*.15))
-  head.lerp(new V(.21,.43,.015),lie);head.lerp(new V(.1,1.68,.02),stand)
+  head.lerp(shoulder.clone().add(new V(.09,.13,-.025)),lie);head.lerp(shoulder.clone().add(new V(.11,.15,-.01)),stand)
   skier.head.position.copy(head)
   skier.head.rotation.set(-.12*stand,0,(-.08+.1*k)*(1-setting)-.32*lie-.18*stand,'YXZ')
   const up=new V(0,1,0)
   skier.sides.forEach((side,i)=>{
     const s=side.sign,{boot,ski:sk,shin,thigh,arm:upper,fore,pole}=side
     // Legs: the gliding ski under the hips, the other pushes out and back.
-    const push=Math.max(0,s*sw)*glide*(1-setting)
-    const lift=.06*push*Math.max(0,-s*Math.cos(ph))
-    let foot=new V(-.12*push,.022+lift,shift+s*(.15+.34*push)+s*.04*k)
+    const push=Math.max(0,s*transfer)
+    const lift=.092*push*Math.max(0,-s*Math.cos(ph))+.045*Math.max(0,s*Math.sin(2*Math.PI*pivot))
+    side.load=lift>.012?0:BI.clamp(.5-.54*s*transfer)
+    let foot=new V(-.24*push+.07*side.load,.022+lift,s*(.15+.27*push+.04*k))
     let yaw=-s*(.145+.10*climb+.08*push)*(1-.9*k)*(1-setting),roll=-s*.32*push
     if(setting){
-      foot.lerp(prone?new V(-1.29,.05,s*.31):new V(0,.022,s*.17),setting)
+      foot.lerp(prone?new V(-1.29,.05,s*.31):new V(0,.022,s*.17),prone?1-(1-setting)**2:setting)
       if(prone)yaw=s*.16*setting;roll*=1-setting
     }
     // Fit the ski base to the snow under the boot, shovel and tail.
-    const spread=Math.asin(Math.min(.9,(Math.abs(foot.z-shift)-.029)/.83))
+    const spread=Math.asin(Math.min(.9,(Math.abs(foot.z)-.029)/.83))
     yaw=BI.clamp(yaw,-spread,spread)
-    const angle=r.yaw-yaw,ca=Math.cos(r.yaw),sa=Math.sin(r.yaw)
+    const turn=-skier.rotation.y,angle=turn-yaw,ca=Math.cos(turn),sa=Math.sin(turn)
     const under=t=>{
       const x=foot.x*ca-foot.z*sa+t*Math.cos(angle),z=foot.x*sa+foot.z*ca+t*Math.sin(angle)
       return surface(x,z)-ground-grade*x-cross*z
@@ -7911,52 +7993,58 @@ class Trail extends Piste{
     boot.rotateZ(.18*lie);boot.position.y+=.02*lie
     const root=hip.clone().add(new V(0,0,s*.1))
     const ankle=foot.clone().add(new V(-.025,.15,0).applyQuaternion(sk.quaternion))
-    const knee=joint(root,ankle,new V(1,.1,s*.25).lerp(new V(-.2,.08,s*.8),lie),.48,.46)
+    const knee=joint(root,ankle,new V(1,.1,s*.25).lerp(new V(.2,-.45,s*.28),lie),.48,.46)
     knee.y=Math.max(.15,knee.y)
     bone(thigh,root,knee,.48);bone(shin,knee,ankle,.46)
     // Arms: planted high in front, driven back past the hips.
-    const sh=shoulder.clone().add(new V(-.03,-.03,s*.2))
+    const sh=shoulder.clone().add(new V(-.03+s*.07*transfer,-.03+s*.035*transfer,s*.2))
     const a=arms[i],t=(1-a)/2,back=this.armVel[i]<0
     let hand=sh.clone().add(new V(.34-.66*t,-.04-.48*t+.1*Math.sin(Math.PI*t)+(back?0:.05),s*(.05+.12*t+(back?0:.04))))
     hand.lerp(sh.clone().add(new V(.36,-.4,s*.02)),k)
     if(setting){
       const grip=prone?(s<0?new V(.66,.26,.12):new V(.46,.27,.14)):
         (s<0?new V(.53,1.45,.12):new V(.35,1.45,.14))
-      hand.lerp(grip,setting)
+      hand.lerp(new V(-.22,.10,s*.66),stow).lerp(grip,aim)
+      hand.y+=.38*Math.sin(Math.PI*aim)
+      hand.z+=.24*Math.sin(Math.PI*aim)
     }
+    // Hold a world-space plant until the grip leaves the arm's reach.
+    const L=Biathlete.POLE,pl=this.plants[i]
+    if(!ski||!back){pl.on=false;pl.used=false}
+    const gripAt=tip=>hand.clone().sub(tip).setLength(L).add(tip)
+    if(ski&&back&&!pl.used&&glide>.48&&a<.96&&a>.06){
+      pl.used=true
+      pl.anchor=skier.localToWorld(new V(hand.x-Math.sqrt(Math.max(.01,L*L-hand.y**2-.01)),0,hand.z+s*.1))
+      pl.anchor.y=this.surfaceY(pl.anchor.x,pl.anchor.z)+.06*onMat
+      pl.on=true
+    }
+    let tip
+    if(pl.on){
+      tip=skier.worldToLocal(pl.anchor.clone())
+      const grip=gripAt(tip)
+      if(grip.distanceTo(sh)>.684||grip.distanceTo(hand)>.39)pl.on=false
+      else hand.copy(grip)
+    }
+    if(!pl.on&&pl.last&&ski)hand.lerp(pl.last,Math.exp(-wall*19))
+    if(hand.distanceTo(sh)>.685)hand.sub(sh).setLength(.685).add(sh)
+    pl.last=hand.clone()
     let pv=new V(-.7,-.45,s*.35)
     if(setting)pv.lerp(prone?new V(0,-1,s*.6):(s<0?new V(.3,-1,-.1):new V(-.2,.3,1)),setting)
     const elbow=joint(sh,hand,pv,.31,.38)
     elbow.y=Math.max(.125,elbow.y)
     bone(upper,sh,elbow,.31);bone(fore,elbow,hand,.38)
-    // Pole: rigid, planted tip held in the snow while the hand drives back.
-    const L=Biathlete.POLE,pl=this.plants[i]
-    let tip
-    if(setting>.5){
-      tip=prone?new V(.9,.03,s*.62):new V(-.9,.03,s*.75);const h=prone?new V(-.6,.03,s*.66):new V(.6,.03,s*.62)
-      h.y=tip.y=.092;bone(pole,h,tip,1)
-    }else{
-      const planted=ski&&back&&k<.5&&a<.95
-      if(planted&&!pl.on){const hy=Math.max(.2,hand.y+.03),dh=Math.sqrt(Math.max(.01,L*L-hy*hy));pl.x=hand.x-dh*.55;pl.z=hand.z+s*.1}
-      pl.on=planted
-      if(planted){pl.x-=r.speed*wall}
-      if(planted&&hand.y+.03<L){
-        const dir=new V(pl.x-hand.x,0,pl.z-hand.z);if(dir.lengthSq()<1e-4)dir.set(-1,0,0);dir.normalize()
-        const hy=hand.y+.03,dh=Math.sqrt(L*L-hy*hy)
-        tip=hand.clone().addScaledVector(dir,dh);tip.y=-.03
-      }else{
-        // Recovery: the pole swings forward through the air with the hand.
-        const ang=-1.15-.35*(1-t)
-        tip=hand.clone().add(new V(Math.cos(ang)*L*(1-.5*k)-.7*k*L,Math.sin(ang)*L*(1-k)+.1*k,s*(.12+.05*k)))
-        tip.sub(hand).setLength(L).add(hand)
-        if(tip.y<.0)tip.y=.0
-      }
-      const ca=Math.cos(r.yaw),sa=Math.sin(r.yaw)
-      const tx=tip.x*ca-tip.z*sa,tz=tip.x*sa+tip.z*ca
-      const floor=surface(tx,tz)-ground-grade*tx-cross*tz+.06*onMat
-      tip.y=planted?floor:Math.max(tip.y,floor+.04)
-      bone(pole,hand,tip,1)
+    const handle=hand.clone().lerp(new V(-.22,.092,s*.66),stow)
+    if(!pl.on){
+      const upturn=.055+.32*t+.53*k
+      const dy=BI.clamp(hand.y-upturn,-.2,L-.01)
+      const dir=new V(-Math.sqrt(L*L-dy*dy),-dy,s*.09).normalize()
+      dir.lerp(new V(-1,0,0),stow).setLength(L)
+      tip=handle.clone().add(dir)
+      const worldTip=skier.localToWorld(tip.clone())
+      worldTip.y=Math.max(worldTip.y,this.surfaceY(worldTip.x,worldTip.z)+.024+.06*onMat)
+      tip=skier.worldToLocal(worldTip).sub(handle).setLength(L).add(handle)
     }
+    bone(pole,handle,tip,1)
     skier.grip(i,elbow,hand,setting>.5?(prone?new V(0,0,1):new V(1,0,0)):tip.clone().sub(hand),true)
   })
   // Rifle: on the back with the muzzle over the right shoulder, shouldered at the range.
@@ -7970,7 +8058,7 @@ class Trail extends Piste{
   // Recoil: a short shove back along the stock after every shot.
   const kick=(r.recoil||0)/(prone?14:26)
   aimP.addScaledVector(aimX,-.03*kick);aimP.y+=.012*kick
-  skier.rifle.position.copy(carryP).lerp(aimP,setting);skier.rifle.position.z+=.56*Math.sin(Math.PI*setting);skier.rifle.quaternion.copy(carryQ).slerp(aimQ,setting)
+  skier.rifle.position.copy(carryP).lerp(aimP,aim);skier.rifle.position.z+=.52*Math.sin(Math.PI*aim);skier.rifle.position.y+=.14*Math.sin(Math.PI*aim);skier.rifle.quaternion.copy(carryQ).slerp(aimQ,aim)
   // Harness straps over the shoulders, on the front of the vest.
   const fwd=new V(spine.y,-spine.x,0).normalize()
   skier.straps.forEach((st,j)=>{
@@ -7978,6 +8066,37 @@ class Trail extends Piste{
     const a=shoulder.clone().addScaledVector(fwd,.1).add(new V(0,.02,s*.09)),b=hip.clone().addScaledVector(spine,.24).addScaledVector(fwd,.13).add(new V(0,0,s*.07))
     bone(st,a,b,1);st.visible=setting<.4
   })
+ }
+ // Reuse the pooled strip geometry. Each ski writes only while in contact.
+ imprint(r){
+   if(r.phase!=='ski'||r.speed<.6||r.path.id==='range'&&r.path.length-r.s<3||r.path.id==='exit'&&r.s<3){this.cut=true;return}
+   const at=this.frame.position
+   if(this.lastMark&&!this.cut){
+     const d=at.distanceTo(this.lastMark)
+     if(d<.18)return
+     if(d>2)this.cut=true
+   }
+   let chunk=this.chunks[this.chunkAt]
+   if(!chunk||this.cut||chunk.count>=this.trailRows){
+     if(chunk){chunk.mesh.geometry.computeBoundingSphere();chunk.mesh.frustumCulled=true}
+     this.chunkAt=(this.chunkAt+1)%this.chunks.length
+     chunk=this.chunks[this.chunkAt];chunk.count=0;chunk.mesh.visible=true;chunk.mesh.frustumCulled=false
+     this.cut=false
+   }
+   this.lastMark=at.clone()
+   this.frame.updateMatrixWorld(true)
+   const g=chunk.mesh.geometry,p=g.attributes.position,c=g.attributes.color,q=new THREE.Vector3()
+   this.rider.sides.forEach(({ski,load},i)=>{
+     const width=.018+.02*load
+     for(let j=0;j<5;j++){
+       q.set(-.48,0,load>.03?(j-2)*width:0).applyMatrix4(ski.matrixWorld)
+       const k=chunk.count*10+i*5+j,lip=j===1||j===3
+       p.setXYZ(k,q.x,this.surfaceY(q.x,q.z)+(lip?.008+.009*load:.004),q.z)
+       const tone=j===2?.54-.25*load:lip?1.13:.82
+       c.setXYZ(k,tone,tone*1.07,tone*1.23)
+     }
+   })
+   g.setDrawRange(0,chunk.count++*48);p.needsUpdate=c.needsUpdate=true
  }
  // Spray from the skating push and soft snow kicked off the trail.
  snow(r,dt){
@@ -8012,7 +8131,8 @@ class Trail extends Piste{
    const f=this.flurry.geometry.attributes.position,cam=this.camera.position,t=this.time
    this.flakes.forEach(([x,y,w],i)=>{
      const m=(v)=>v-Math.floor(v)
-     f.setXYZ(i,cam.x+(m(x+t*.012)-.5)*40,cam.y+(m(y-t*.05*(.6+w))-.5)*24,cam.z+(m(w+t*.008)-.5)*40)
+     const dx=(m(x+t*.012)-.5)*40,dy=(m(y-t*.05*(.6+w))-.5)*24,dz=(m(w+t*.008)-.5)*40
+     f.setXYZ(i,cam.x+dx,cam.y+(dx*dx+dy*dy+dz*dz<9?30:dy),cam.z+dz)
    })
    f.needsUpdate=true
    this.flags.forEach((fl,i)=>{fl.rotation.y=(r.wind||0)*.08+.25*Math.sin(t*3+i);fl.scale.x=.8+.2*Math.sin(t*5+i*2)})
@@ -8022,10 +8142,10 @@ class Trail extends Piste{
    const T=THREE,cam=this.camera,aspect=this.w/this.h
    const overview=r.phase==='menu'
    const rush=!overview&&!this.reduce.matches&&r.phase==='ski'?Jump.ease((r.speed-9)/9):0
-   if(this.run!==r){this.camV=null;this.run=r;this.powder.length=0;this.makeKit();this.stride=this.manual=0}
+   if(this.run!==r){this.camV=null;this.run=r;this.powder.length=0;this.makeKit();this.resetTrails();this.stride=this.manual=0}
    if(this.lastPath!==r.path){
      if(r.path.id==='exit'||r.practice&&r.path===BI.LAP)this.camV=null
-     this.lastPath=r.path;this.makeKit()
+     this.lastPath=r.path;this.makeKit();this.cut=true
    }
    const P=r.path
    if(overview){
@@ -8038,6 +8158,7 @@ class Trail extends Piste{
    }else{
      this.rider.visible=true
      this.pose(r)
+     this.imprint(r)
      // TV chase camera, like the snowmobile camera behind the athlete: it
      // follows the trail rather than the skating sway, on a soft spring, a
      // little to the side, pushing in on descents and lifting on climbs.
@@ -8078,7 +8199,7 @@ class Trail extends Piste{
      V.bob+=wall*(2+r.speed*.6)
      if(!this.reduce.matches&&!set)pos.y+=.025*Math.sin(V.bob)+.012*Math.sin(V.bob*2.3)+.03*fast*Math.sin(V.bob*5.1)
      pos.y=Math.max(pos.y,this.surfaceY(pos.x,pos.z)+1.1)
-     cam.position.copy(pos);cam.aspect=aspect;cam.fov=set?40:47+10*fast;cam.updateProjectionMatrix();cam.lookAt(V.look)
+     cam.position.copy(pos);cam.aspect=aspect;cam.fov=V.fov=(V.fov||47)+((set?40:47+10*fast)-(V.fov||47))*(1-Math.exp(-wall*6));cam.updateProjectionMatrix();cam.lookAt(V.look)
      this.rush.visible=rush>.03
      this.flow.strength.value=rush*.8;this.flow.travel.value=r.dist;this.flow.aspect.value=aspect;this.flow.focus.value.set(0,.16)
      this.contact.material.opacity=set?.25:.4;this.contact.scale.set(1.8,1,1.1);this.contact.position.set(-.1,set?.068:.015,0)
@@ -8090,6 +8211,13 @@ class Trail extends Piste{
    SnowKit.uniforms.skTime.value=performance.now()/1000
    if(this.flagTime)this.flagTime.value=this.time
    this.sky.position.copy(cam.position)
+   this.cheering(r)
+   this.neighbours.forEach((frame,i)=>{
+     const lane=(r.lane||8)+(i?1:-1)
+     frame.position.x=BI.laneX(lane)
+     frame.visible=lane>=0&&lane<BI.LANES&&frame.position.distanceTo(cam.position)<42
+     frame.children[0].head.rotation.z+=.008*(Math.sin(this.time*2+i)-Math.sin((this.time-wall)*2+i))
+   })
    // The shadow box sits ahead of the athlete, where the camera looks.
    const center=overview?cam.position:this.frame.position.clone().addScaledVector(this.camV?.dir||new T.Vector3(),this.shadowSpan*.4)
    const box=this.shadowAt||(this.shadowAt=new T.Vector3()),texel=2*this.shadowSpan/this.key.shadow.mapSize.x
@@ -8413,8 +8541,9 @@ Winter.register('bi','Biathlon',()=>{
    if(!set)return
    const c=scope.getContext('2d'),W=scope.width,H=scope.height,R=Math.min(W,H)*.34,cx=W/2,cy=H*.53
    c.clearRect(0,0,W,H)
-   c.globalAlpha=r.phase==='setup'?Jump.ease(r.setup/(r.bout===0?4.2:3.2)):1
-   const stand=r.bout===1,span=stand?300:190,k=R/span,p=r.point()
+   const settle=r.bout===0?4.2:3.2
+   c.globalAlpha=r.phase==='setup'?Jump.ease((r.setup-settle+.95)/.95):1-Jump.ease((r.leave||0)/.55)
+   const stand=r.bout===1,span=stand?350:235,k=R/span,p=r.point()
    const kt=(performance.now()-kickAt)/1000,kick=kickAt&&kt<1.2?Math.exp(-kt*7.5)*Math.min(1,kt*40):0
    const dip=r.bolt>0?Math.sin(Math.PI*(1-r.bolt/.38))*R*.1:0
    const ox=cx-p.x*k+kick*kickSide*R*.07,oy=cy+p.y*k-kick*R*.32+dip
@@ -8422,8 +8551,8 @@ Winter.register('bi','Biathlon',()=>{
    // Snow berm and sky behind the plate, slightly out of focus.
    const g=c.createLinearGradient(0,oy-R*1.6,0,oy+R*1.6);g.addColorStop(0,'#cfd8e6');g.addColorStop(.47,'#e9edf3');g.addColorStop(.53,'#f6f7f9');g.addColorStop(1,'#d9dfe8')
    c.fillStyle=g;c.fillRect(cx-R,cy-R,2*R,2*R)
-   c.fillStyle='#3a3f4a';c.fillRect(ox-330*k,oy-110*k,660*k,220*k)
-   c.fillStyle='#f2f3f5';c.fillRect(ox-300*k,oy-82*k,600*k,164*k)
+   c.fillStyle='#3a3f4a';c.fillRect(ox-405*k,oy-110*k,810*k,220*k)
+   c.fillStyle='#f2f3f5';c.fillRect(ox-380*k,oy-82*k,760*k,164*k)
    BI.PLATE.forEach((x,i)=>{
      c.beginPath();c.arc(ox+x*k,oy,57.5*k,0,7);c.fillStyle=shownHits[i]?'#fbfbfc':'#111317';c.fill()
      if(shownHits[i]){c.lineWidth=Math.max(1,2*k);c.strokeStyle='#b9bdc6';c.stroke()}
@@ -8437,7 +8566,7 @@ Winter.register('bi','Biathlon',()=>{
    const v=c.createRadialGradient(cx,cy,R*.82,cx,cy,R*1.04);v.addColorStop(0,'rgba(6,9,16,0)');v.addColorStop(1,'rgba(6,9,16,.96)')
    c.fillStyle=v;c.beginPath();c.arc(cx,cy,R*1.05,0,7);c.fill()
    c.fillStyle='rgba(6,9,16,.96)';c.beginPath();c.rect(0,0,W,H);c.moveTo(cx+R,cy);c.arc(cx,cy,R,0,Math.PI*2,true);c.fill('evenodd')
-   const ring=57.5*k*1.38+kick*R*.02
+   const ring=BI.STANDING*k*1.26+kick*R*.02
    c.lineWidth=Math.max(3,R*.028);c.strokeStyle='rgba(8,10,16,.95)';c.beginPath();c.arc(cx,cy,ring,0,7);c.stroke()
    c.lineWidth=Math.max(1,R*.006);c.strokeStyle='rgba(255,255,255,.18)';c.beginPath();c.arc(cx,cy,ring+R*.017,0,7);c.stroke()
    c.globalAlpha=1
