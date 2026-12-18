@@ -2,6 +2,39 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 18 December 2026 · Biathlon rebuilt from real references
+
+Feedback on the first biathlon: the track floated, the athlete looked wrong (skis, helmet, suit), the camera stuck to the skier, there was no readable stamina or heart rate and no clean UI, speeds made no sense, nothing had weight, there were no fans, the lighting was flat, and the shooting was too shaky with no weight to the shots. Watch real biathlon and match it.
+
+References used: World Cup broadcast framing (Nové Město, Oberhof, Annecy) and Wikimedia Commons photos of World Cup sprints and skate skiing. Athletes race in tight one-piece suits with numbered bib vests, thin caps or headbands with wraparound glasses (never helmets) and bright gloves. Poles reach the chin; skate skis are narrow. The trail is groomed corduroy, cut through dense spruce, with blue ad boards and packed fans with flags on the climbs. The stadium has wooden lane dividers and a grandstand.
+
+### Real speed, real clock (`biathlon.js`)
+
+- The time compression is gone: the race clock is wall time, and the speedometer shows true speed. Instead the lap is a real-shaped **1.2 km** stadium lap (16 control points): out of the stadium, a long climb to the high point, a fast descent, a second climb ("the wall", 20 %) and a long run back down into the stadium. 40 m climb per lap. Sprint = 3 × 1.2 km + range + penalty loops, about 10 minutes.
+- Speeds measured headless: 45–68 km/h tuck on the descent, 5–14 km/h up the wall, about 22 km/h on the flat. Autorun finishes in about 10:00, pushing the climbs in about 9:37, and pushing everywhere burns out (stamina below 15 % is a wall) for about 11:20. The rival winner is around 9:37–9:52.
+
+### The athlete (`biathlete.js`, new)
+
+A new rig modelled on race photos: a fitted navy and red race suit with side panels, a printed bib vest (number front and back), a red knit cap with a white band, wraparound glasses, a neck gaiter, yellow gloves closed round the grips, 1.86 m skate skis, rigid poles to the chin, and a rifle with a wood stock, sling and spare magazines. The V2 skate stride with weight shift, edged skis, knee IK, planted poles that stay put while the skier passes them, a tuck, and the prone and standing positions with the cheek on the stock and recoil.
+
+### Trail, trackside and light (`trail.js`)
+
+- **No more floating track.** The ground is a smooth field grown from the trail's own heights (and the level stadium), so the trail is cut into the hillside instead of riding a dyke. Forest hills rise away from it, with mountains round the valley. A small groomer's lip marks the edges.
+- **Corduroy.** Fine groomer ribs run along the trail, worn flat with skate marks in the middle, and fade with distance so they never shimmer.
+- **Forest and fans.** Dense spruce up to the trail edges; the trees near the course cast shadows. On the climbs and in the stadium approaches: printed ad boards (NORDHEIM 2026, WINTER GAMES, BIATHLON SPRINT), up to five rows of fans and waving national flags (NOR, SWE, FIN, GER, FRA, ITA, AUT, CZE). Elsewhere, posts and a rope. Kilometre boards, a bigger grandstand.
+- **Light.** A low afternoon sun rakes across the trail: long tree shadows over the corduroy, warm light and blue shade. The shadow box is wider (±52 m, 2048² on desktop) and sits ahead of the athlete.
+- **TV chase camera.** It follows the trail rather than the skating sway, on a soft spring, a little to the side, like the snowmobile camera on broadcasts. It drops lower and closer on climbs, pulls back and widens on descents, with a gentle ride. At the range it goes over the shoulder.
+
+### Broadcast HUD and shooting (`sprint.js`, `style.css`)
+
+- **TV bug** top left: bib, name, the race clock (always shown), the last split against the field, and shooting circles per bout. **Lap profile** top centre: the lap's elevation with your position, the range marked and the distance to the range or finish. **Athlete monitor** top right: state (autorun, push, tuck, penalty loop, prone, standing), a beating heart with bpm (yellow above 162, red above 178), speed, and the stamina bar with its falling ceiling.
+- **Shooting with weight.** The sway is slower and smaller: a body on a sling, not a shaking hand. The rifle has inertia, so the sight eases into a move and drifts to a stop. Each shot shoves the sight picture up and to the side, then it settles. The report is a crack, a thump through the stock and an echo off the berm. About 0.15 s later (flight time) the plate rings and turns white, or the round puffs snow on the berm. The sight is a soft-edged diopter tunnel with the front globe ring.
+- **Crowd.** A crowd murmur that swells where fans stand, cowbells on the climbs, a cheer on a hit and a groan on a miss.
+
+### Testing
+
+`biathlon-test.cjs` checks the new course (1.2 km, climb, grade), real time, speeds on the descent and the wall, pacing (pushing the climbs beats autorun; pushing everywhere is slower), heart rate, the rivals, shooting and penalty loops. `bi-browser.cjs` also checks that the TV bug, lap profile and monitor show a clock and heart rate. A perfectly patient test shooter now hits about 99 % calm and 95 % at 175 bpm; players miss more, because the sight never stops.
+
 ## 18 December 2026 · Biathlon sprint, start procedures, SnowKit on the jump
 
 Feedback: use SnowKit on ski jumping with less patterning at the sides. The ski spray looked like big snowballs. Neither event should start instantly. The hands looked like blobs. Then build biathlon as a real-life simulation: a real trail with elevation, the two sticks as the athlete's arms, heart rate and stamina, realistic prone and standing ranges and penalty loops, sprint first.
