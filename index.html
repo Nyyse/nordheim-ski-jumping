@@ -460,6 +460,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   
   
   
+  
 <link rel="manifest" href="./app.webmanifest"><link rel="apple-touch-icon" href="./peak-180.png"></head>
 <body>
 
@@ -4205,6 +4206,157 @@ function createScene(canvas){
 
 </script>
 <script>
+// Snow and light shared by the Nordheim events.
+//
+// Snow: world-space value noise only, so nothing tiles or repeats. Soft broad
+// relief lit through the normal, a sun-coloured sheen at grazing angles, blue
+// sky light in shade (from the hemisphere light), and view-dependent glints
+// that twinkle as the camera moves.
+//
+// Light: one shared uniform set drives a cinematic layer that any Lambert,
+// Phong or Standard material can take with SnowKit.light(material): cloud
+// shadows that drift over the whole valley, and haze that glows toward the sun.
+const SnowKit=(()=>{
+ const T=THREE
+ const uniforms={
+   skSun:{value:new T.Vector3(.6,.25,-.75).normalize()},
+   skSunColor:{value:new T.Color(1,.78,.55)},
+   skTime:{value:0},
+   skWind:{value:new T.Vector2(.0021,.0009)},
+   skCloud:{value:.3},      // light left in cloud shadow
+   skCover:{value:.42},     // share of the sky covered by cloud
+   skHaze:{value:.55}       // strength of the sun glow in the haze
+ }
+ const noise=`
+  float skHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+  float skNoise(vec3 p){
+    vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(mix(skHash(i),skHash(i+vec3(1,0,0)),f.x),mix(skHash(i+vec3(0,1,0)),skHash(i+vec3(1,1,0)),f.x),f.y),
+               mix(mix(skHash(i+vec3(0,0,1)),skHash(i+vec3(1,0,1)),f.x),mix(skHash(i+vec3(0,1,1)),skHash(i+vec3(1,1,1)),f.x),f.y),f.z);
+  }
+  float skFbm2(vec3 p){return .62*skNoise(p)+.38*skNoise(p*2.07+vec3(17.1,3.7,9.2));}
+  float skFbm3(vec3 p){return .53*skNoise(p)+.3*skNoise(p*2.03+vec3(17.1,3.7,9.2))+.17*skNoise(p*4.11+vec3(5.3,11.9,2.4));}
+ `
+ const lightPars=`
+  uniform vec3 skSun,skSunColor;uniform vec2 skWind;uniform float skTime,skCloud,skCover,skHaze;
+  varying vec3 skWorld;
+  ${noise}
+  // Soft cloud shadows sweep across the valley with the wind.
+  float skShade(vec3 w){
+    vec2 q=w.xz*.0019+skWind*skTime*60.;
+    float n=skFbm2(vec3(q,skTime*.004));
+    return mix(1.,skCloud,smoothstep(1.-skCover-.08,1.-skCover+.12,n));
+  }
+ `
+ // Shared chunks for materials that take the light layer.
+ function vertex(src,main=''){
+   return 'varying vec3 skWorld;\n'+src.replace('#include <project_vertex>',`#include <project_vertex>
+     ${main}
+     vec4 skW=vec4(transformed,1.);
+     #ifdef USE_INSTANCING
+       skW=instanceMatrix*skW;
+     #endif
+     skWorld=(modelMatrix*skW).xyz;`)
+ }
+ function fragment(src){
+   return lightPars+src
+     .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+       float skLit=skShade(skWorld);
+       reflectedLight.directDiffuse*=skLit;`)
+     .replace('#include <fog_fragment>',`#include <fog_fragment>
+       #ifdef USE_FOG
+       {
+         vec3 skV=normalize(skWorld-cameraPosition);
+         float skA=max(dot(skV,skSun),0.);
+         #ifdef FOG_EXP2
+           float skF=1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth);
+         #else
+           float skF=smoothstep(fogNear,fogFar,vFogDepth);
+         #endif
+         gl_FragColor.rgb=mix(gl_FragColor.rgb,skSunColor*1.15,skHaze*skF*(.25*pow(skA,2.)+.75*pow(skA,9.)));
+       }
+       #endif`)
+ }
+ // Add the light layer to a material, keeping any shader patch it already has.
+ function light(mat){
+   if(!mat||mat.userData.skLight||!/Lambert|Phong|Standard|Physical|Toon/.test(mat.type))return
+   mat.userData.skLight=true
+   const before=mat.onBeforeCompile,key=before.toString()
+   mat.onBeforeCompile=(shader,renderer)=>{
+     if(before)before.call(mat,shader,renderer)
+     Object.assign(shader.uniforms,uniforms)
+     shader.vertexShader=vertex(shader.vertexShader)
+     shader.fragmentShader=fragment(shader.fragmentShader)
+   }
+   mat.customProgramCacheKey=()=>key+'|skLight'
+   mat.needsUpdate=true
+ }
+ // The snow surface, for a Lambert material. fresh(…) returns 0 on groomed
+ // snow and 1 in untouched powder; it is GLSL using the varying skWorld.
+ function snow(mat,opts={}){
+   const facet=opts.facet||'0.',fresh=opts.fresh||'0.',extraPars=opts.pars||'',extraVertex=opts.vertex||''
+   const before=mat.onBeforeCompile
+   mat.onBeforeCompile=(shader,renderer)=>{
+     if(opts.uniforms)Object.assign(shader.uniforms,opts.uniforms)
+     Object.assign(shader.uniforms,uniforms)
+     shader.vertexShader=extraVertex+vertex(shader.vertexShader,opts.vmain||'')
+     shader.fragmentShader=fragment(extraPars+shader.fragmentShader)
+       .replace('#include <color_fragment>',`#include <color_fragment>
+         vec3 sw=skWorld;
+         float skDist=length(cameraPosition-sw);
+         // Broad, non-repeating forms: swells of 20 to 40 m and drifts of 3 to 6 m.
+         float skMacro=skFbm3(vec3(sw.xz*.06,1.7));
+         float skMeso=skFbm2(vec3(sw.xz*.24,5.1));
+         float skMicro=skNoise(vec3(sw.xz*1.6,9.3));
+         // Wind-packed drifts in the powder: noise warped along the wind.
+         float skDrift=skFbm2(vec3(sw.x*.16+sw.z*.07,sw.z*.42-sw.x*.1,2.9)+.8*skMeso);
+         float skFresh=${fresh};
+         float skNear=1.-smoothstep(60.,220.,skDist);
+         float skH=mix(.15*(skMacro-.5)+.05*(skMeso-.5),.3*(skMacro-.5)+.15*(skDrift-.5)+.06*(skMeso-.5),skFresh)*skNear
+                  +.004*(skMicro-.5)*(1.-smoothstep(4.,14.,skDist));
+         // Snow stays white; light gives it colour. Packed snow is a touch cooler.
+         diffuseColor.rgb*=mix(vec3(.9,.93,.99),vec3(.97,.98,1.),skFresh)*(.965+.05*skMacro);`)
+       .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
+         {
+           vec3 skFacet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
+           normal=normalize(mix(normal,skFacet,${facet}));
+         }
+         {
+           // Derivative bump: broad forms only, so it never aliases.
+           vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
+           vec3 r1=cross(sy,normal),r2=cross(normal,sx);
+           float det=dot(sx,r1);
+           vec2 dh=vec2(dFdx(skH),dFdy(skH))*${opts.bump||'4.2'};
+           normal=normalize(abs(det)*normal-sign(det)*(dh.x*r1+dh.y*r2));
+         }`)
+       .replace('#include <opaque_fragment>',`
+         {
+           vec3 nW=normalize((vec4(normal,0.)*viewMatrix).xyz);
+           vec3 vW=normalize(cameraPosition-sw);
+           float sun=clamp(dot(reflectedLight.directDiffuse,vec3(.4))*1.6,0.,1.);
+           // Glints: sparse crystals catch the sun at their own angle.
+           vec3 cell=floor(sw*48.);
+           float pick=skHash(cell);
+           vec3 tiltN=normalize(nW*1.6+vec3(skHash(cell+1.7),skHash(cell+5.3),skHash(cell+9.1))-.5);
+           float glint=step(.9,pick)*pow(max(dot(reflect(-vW,tiltN),skSun),0.),48.)*(1.-smoothstep(5.,26.,skDist));
+           outgoingLight+=skSunColor*glint*sun*2.6;
+           // Grazing sheen toward the sun, and cool sky light at grazing angles away from it.
+           float graze=pow(1.-max(dot(nW,vW),0.),5.);
+           outgoingLight+=mix(vec3(.42,.55,.8),skSunColor,max(dot(-vW,skSun),0.))*graze*.22;
+           ${opts.opaque||''}
+           outgoingLight=outgoingLight*1.14/(1.+.28*outgoingLight);
+         }
+         #include <opaque_fragment>`)
+   }
+   mat.customProgramCacheKey=()=>'skSnow|'+(opts.key||'')
+   mat.userData.skLight=true
+   mat.needsUpdate=true
+ }
+ return {uniforms,light,snow,noise}
+})()
+
+</script>
+<script>
 // One document owns one event. Navigation releases its WebGL and audio
 // resources, and works from the standalone file or the offline web bundle.
 const Winter=(()=>{
@@ -4932,6 +5084,7 @@ const GS=(()=>{
    gates.forEach((g,i)=>{const nx=gates[i+1]||gates[i-1];g.turn=g.z+g.half*Math.sign((nx.z-g.z)*(gates[i+1]?1:-1)||1)})
    return gates
  }
+ const GATE_GRACE=.55
  const BLEND=['x','z','y','yaw','bank','speed','tuck','turn','pressure','release','vy']
  // A view of the run between two fixed physics ticks, for smooth drawing on
  // 90 and 120 Hz screens. Everything else reads through to the live run.
@@ -4962,7 +5115,8 @@ const GS=(()=>{
     const z=this.z+offset*cos(this.yaw)+tip*sin(ski.angle)
     if(g&&p.x<g.x&&x>=g.x){
      const cross=p.z+(z-p.z)*(g.x-p.x)/(x-p.x)
-     if(abs(cross-g.z)>g.half)this.invalid=true
+     // A ski outside the pole only brushes it; the body decides the gate.
+     if(abs(cross-g.z)>g.half)this.brush=true
      mask|=1<<i
     }
     p.x=x;p.z=z
@@ -5031,7 +5185,7 @@ const GS=(()=>{
      const accel=air?-drag*.8:9.81*fallAlong/hyp-HANDLE.friction-drag-scrub-1.3*snow-HANDLE.carve*abs(force)
    this.speed=clamp(this.speed+accel*dt,3,42)
 
-   const prev=this.x
+   const prev=this.x,prevZ=this.z
    this.x+=along
    this.z+=dt*this.speed*sin(this.yaw)-(air?0:dt*camber*this.skid*2.6)
    // Over a sharp crest the snow falls away faster than gravity can follow.
@@ -5061,6 +5215,12 @@ const GS=(()=>{
      this.splits.push(Math.floor(t*100));this.emit({type:'split',index:i,time:this.splits[i]})
    }
    const g=this.gates[this.next]
+   // Forgiving gates: only the skier's centre must pass inside the turning
+   // pole, with a little grace. Skis over the pole count as a pole hit.
+   if(g&&prev<g.x&&this.x>=g.x){
+     const cross=prevZ+(this.z-prevZ)*(g.x-prev)/(this.x-prev)
+     if(abs(cross-g.z)>g.half+GATE_GRACE)this.invalid=true
+   }
    this.mask=(this.mask||0)|this.positions(g)
    if(g&&this.mask===15){
     this.next++;this.split=Math.floor(this.t*100);this.flash=.68
@@ -5069,10 +5229,12 @@ const GS=(()=>{
     const tight=!this.invalid&&gap<1.6,clean=!this.invalid&&skid<.16
     this.combo=clean?this.combo+1:0;this.bestCombo=Math.max(this.bestCombo,this.combo)
     if(tight)this.tight++
-    this.emit({type:'gate',index:this.next-1,miss:this.lastMiss,tight,clean,combo:this.combo,gap,skid})
+    const hit=!this.invalid&&!!this.brush
+    if(hit){this.speed*=.985;this.combo=0}
+    this.emit({type:'gate',index:this.next-1,miss:this.lastMiss,hit,tight,clean:clean&&!hit,combo:this.combo,gap,skid})
     this.wear=this.wearN=0
     if(this.invalid){this.misses++;if(!this.practice)this.phase='dsq'}
-    this.invalid=false;this.mask=0
+    this.invalid=false;this.brush=false;this.mask=0
    }
    if(abs(this.z)>w+3.6){
      if(!this.practice)this.phase='dnf'
@@ -5121,7 +5283,7 @@ const GS=(()=>{
    }
    return run.phase==='finish'?{time:run.elapsed,splits:run.splits.slice()}:null
  }
- return {keyed,rival,between,Run,autopilot,PILOT,HANDLE,height,grade,tilt,bend,half,heading,surface,place,course,section,SECTIONS,SPLITS,length,drop,first,last,format,clamp}
+ return {GATE_GRACE,keyed,rival,between,Run,autopilot,PILOT,HANDLE,height,grade,tilt,bend,half,heading,surface,place,course,section,SECTIONS,SPLITS,length,drop,first,last,format,clamp}
 })()
 if(typeof module!=='undefined')module.exports=GS
 
@@ -5165,12 +5327,12 @@ class Piste extends Alpine{
   this.camera=new T.PerspectiveCamera(46,1,.13,5200)
   this.light=1;this.initSky()
   for(const light of [...this.glows,...this.panes,this.flare])this.world.remove(light)
-  this.sunDir=new T.Vector3(.55,.36,-.75).normalize()
-  this.world.fog=new T.Fog(0xe4dbe8,90,2900)
-  this.key.color.setHex(0xffe4bd);this.key.intensity=3.25
-  this.amb.color.setHex(0xc2d6ff);this.amb.intensity=1.12;this.amb.groundColor.setHex(0x6a78bb)
-  this.fill.intensity=.3
-  Object.assign(this.key.shadow.camera,{left:-22,right:22,top:22,bottom:-22,far:160});this.key.shadow.camera.updateProjectionMatrix()
+  // One sun shared by the sky, the lights and the SnowKit light layer.
+  this.sunDir=SnowKit.uniforms.skSun.value
+  this.world.fog=new T.Fog(0xefe0dc,110,2700)
+  this.skyTone={horizon:{value:new T.Color()},zenith:{value:new T.Color()},glow:{value:new T.Color()}}
+  this.daylight(.2)
+  Object.assign(this.key.shadow.camera,{left:-34,right:34,top:34,bottom:-34,far:220});this.key.shadow.camera.updateProjectionMatrix()
   this.frame=new T.Group();this.world.add(this.frame);this.frame.add(this.rider)
   // A soft contact shadow pins the skier to the snow, even in flat light.
   this.contact=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:this.halo,color:0x1d2850,transparent:true,opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))
@@ -5189,10 +5351,33 @@ class Piste extends Alpine{
   for(const side of this.rider.sides)side.palmPad.visible=side.fingers.visible=false
   this.makeGates()
   this.makeEffects()
+  // Cloud shadows and sun haze on everything that takes light.
+  this.world.traverse(o=>{if(o.material)for(const m of [].concat(o.material))SnowKit.light(m)})
   this.poles=[-1,1].map(()=>{
     const m=new T.Mesh(new T.CylinderGeometry(.013,.009,1,6),new T.MeshPhongMaterial({color:0xb21d14}))
     m.castShadow=true;this.rider.add(m);return m
   })
+ }
+ // Golden hour for t=0, a low pink sunset for t=1. The sun comes in from the
+ // side of the fall line so relief and long shadows read across the piste.
+ daylight(t){
+   const T=THREE,mix=(a,b)=>new T.Color(a).lerp(new T.Color(b),t)
+   this.dayT=t
+   const elev=.3-.17*t,side=new T.Vector2(.32,-.944).normalize()
+   this.sunDir.set(side.x,elev,side.y).normalize()
+   const sun=mix(0xffdcab,0xff9a5e)
+   SnowKit.uniforms.skSunColor.value.copy(sun)
+   // Warm key, cool sky light: lit snow glows cream, shade falls blue.
+   this.key.color.copy(sun);this.key.intensity=4.1-1.1*t
+   this.amb.color.copy(mix(0x86a8ff,0x7f86dc));this.amb.groundColor.copy(mix(0xd8cfd2,0xc8a8b0));this.amb.intensity=.66-.14*t
+   this.fill.color.copy(mix(0xaec4ff,0xa7a0e8));this.fill.intensity=.16
+   this.fill.position.copy(this.sunDir).multiplyScalar(-1).setY(.6)
+   this.world.fog.color.copy(mix(0xdfe5f2,0xe9c9c6))
+   SnowKit.uniforms.skCover.value=.34;SnowKit.uniforms.skCloud.value=.56
+   this.skyTone.horizon.value.copy(mix(0xffe7d2,0xffb894))
+   this.skyTone.zenith.value.copy(mix(0x5d8fd8,0x4a5fa8))
+   this.skyTone.glow.value.copy(mix(0xffc58c,0xff8a4c))
+   SnowKit.uniforms.skHaze.value=.5+.25*t
  }
  rand(){return ((this.seed=Math.imul(1664525,this.seed)+1013904223>>>0)/4294967296)}
  // Collect instanced props. Each geometry becomes one draw call per group.
@@ -5217,16 +5402,17 @@ class Piste extends Alpine{
  makeSky(){
    const T=THREE
    const sky=new T.Mesh(new T.SphereGeometry(4600,32,18),new T.ShaderMaterial({
-     side:T.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:this.sunDir}},
+     side:T.BackSide,depthWrite:false,fog:false,uniforms:{sun:{value:this.sunDir},...this.skyTone},
      vertexShader:`varying vec3 ray;
        void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-     fragmentShader:`varying vec3 ray;uniform vec3 sun;
+     fragmentShader:`varying vec3 ray;uniform vec3 sun,horizon,zenith,glow;
        void main(){
          vec3 d=normalize(ray);
-         vec3 c=mix(vec3(1.,.87,.79),vec3(.66,.78,.96),smoothstep(-.03,.17,d.y));
-         c=mix(c,vec3(.31,.52,.86),smoothstep(.14,.75,d.y));
+         vec3 c=mix(horizon,mix(horizon,zenith,.45),smoothstep(-.03,.17,d.y));
+         c=mix(c,zenith,smoothstep(.14,.75,d.y));
          float a=max(0.,dot(d,sun));
-         c+=vec3(1.,.7,.42)*(.33*pow(a,7.)+.55*pow(a,60.))+vec3(1.,.96,.86)*smoothstep(.99935,.9997,a);
+         // A wide warm glow around the sun, brightest near the horizon.
+         c+=glow*(.42*pow(a,5.)+.6*pow(a,40.))*(1.-.5*smoothstep(0.,.5,d.y))+vec3(1.,.96,.86)*smoothstep(.99935,.9997,a);
          c=mix(c,vec3(.89,.86,.93),smoothstep(.0,-.3,d.y));
          gl_FragColor=vec4(c,1.);
          #include <colorspace_fragment>
@@ -5243,81 +5429,14 @@ class Piste extends Alpine{
    }
  }
  makeSnowShader(){
-  this.surface.relief.value.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy())
-  const mat=this.snowMat
-  mat.onBeforeCompile=shader=>{
-    shader.uniforms.relief=this.surface.relief
-    shader.uniforms.boots=this.surface.boots
-    shader.vertexShader='varying vec3 snowPos;attribute vec3 course;varying vec3 crs;\n'+shader.vertexShader.replace('#include <begin_vertex>',
-     '#include <begin_vertex>\nsnowPos=position;crs=course;')
-    shader.fragmentShader='varying vec3 snowPos;varying vec3 crs;uniform sampler2D relief;uniform vec3 boots;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      vec2 q=snowPos.xz;
-      float s=crs.x,d=crs.y,w=crs.z,edge=abs(d);
-      // Rotate samples so the texture axes don't line up with the fall line.
-      vec2 flake=mat2(.8,.6,-.6,.8)*q;
-      vec4 frost=texture2D(relief,flake*vec2(.17,.21));
-      vec4 wind=texture2D(relief,q*vec2(.037,.062)+q.yx*.015);
-      float groom=1.-smoothstep(w-1.,w+1.4,edge+wind.b);
-      float fresh=smoothstep(w+1.5,w+5.,edge);
-      // Corduroy runs along the course. Filter the ribs before they shimmer.
-      float comb=d*48.+.81*wind.b+.24*frost.r;
-      float rib=cos(comb)*(1.-smoothstep(.65,4.5,fwidth(comb)));
-      vec4 granule=texture2D(relief,flake*vec2(.55,.65));
-      float lump=dot(frost.rgb-.5,vec3(.26,-.29,.21))+dot(wind.rg-.5,vec2(.22,-.31));
-      // Twin grooves left by earlier racers along the setter's line.
-      float path=4.6*cos(s*.1172)+1.4*sin(s*.023);
-      float lines=d-path;
-      float groove=abs(fract((lines+.32*wind.r)/1.53)-.5)*1.53-.204;
-      float fade=(1.-smoothstep(2.,8.,abs(lines)))*(1.-smoothstep(.06,.42,fwidth(lines)))*groom;
-      float cut=(1.-smoothstep(.016,.088,abs(groove)))*fade;
-      float lip=(1.-smoothstep(.02,.069,abs(groove+.083)))*fade;
-      float shade=clamp(.9+lump*.16+.012*rib*groom+.025*(granule.b-.5)+.06*lip-.1*cut,.3,1.3);
-      // Relief in metres: corduroy, grain and old ruts on the piste; wind
-      // ripples and sastrugi in the powder. The sun lights it through the normal.
-      float near=1.-smoothstep(25.,85.,length(vViewPosition));
-      float sastrugi=sin(dot(q,vec2(.83,.41))*2.1+6.*wind.r)*.5+.5;
-      // Only broad forms: fine detail aliases into a moire under derivative bumps.
-      vec4 broad=texture2D(relief,q*.011+.3);
-      float swell=sin(q.x*.41+1.3*sin(q.y*.23))*sin(q.y*.37+1.1*sin(q.x*.19+1.7));
-      float bumpH=groom*(.035*swell+.05*(broad.r-.5)+.02*lip-.025*cut)
-        +fresh*(.07*sastrugi*sastrugi+.09*swell+.08*(broad.g-.5))
-        +(1.-groom-fresh)*(.06*swell);
-      bumpH*=near;
-      // Cavities hold a little shade.
-      shade*=1.-.35*clamp(-bumpH*9.,0.,.5);
-      // Fresh powder beside the piste is smoother, with wind ripples.
-      float ripple=sin(.9*q.x+.5*q.y+3.*wind.g)*.5+.5;
-      float powder=.93+.07*ripple+.05*(frost.b-.5);
-      shade=mix(shade,powder,fresh);
-      float wash=smoothstep(.16,.75,.24+.47*wind.b+.07*wind.g+.14*sin(.43*q.x+.64*q.y));
-      diffuseColor.rgb*=mix(mix(vec3(.5,.66,.96),vec3(.97,.985,1.),wash),vec3(1.),fresh*.7)*shade;
-      float cloud=smoothstep(.51,.94,.33*cos(.017*q.x+.015*q.y)+.31*sin(.023*q.x+.022*q.y)+.37+.15*wind.b);
-      diffuseColor.rgb*=mix(vec3(1.),vec3(.62,.73,.95),cloud*.8);
-      diffuseColor.rgb*=mix(vec3(.8,.86,.96),vec3(1.),groom+fresh);
-    `).replace('#include <normal_fragment_begin>',`
-      #include <normal_fragment_begin>
-      vec3 facet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
-      normal=normalize(mix(normal,facet,fresh*.65));
-      {
-        // Derivative bump mapping from the relief height field.
-        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
-        vec3 r1=cross(sy,normal),r2=cross(normal,sx);
-        float det=dot(sx,r1);
-        vec2 dh=vec2(dFdx(bumpH),dFdy(bumpH))*2.;
-        vec3 grad=sign(det)*(dh.x*r1+dh.y*r2);
-        normal=normalize(abs(det)*normal-grad);
-      }
-    `).replace('#include <opaque_fragment>',`
-      vec2 boot=(snowPos.xz-boots.xz)*vec2(1.6,1.6);
-      outgoingLight*=1.-.4*exp(-dot(boot,boot))*exp(-max(0.,boots.y-snowPos.y)*.9);
-      // Sun glints on crystals, more on fresh powder.
-      float glint=smoothstep(.8,1.,granule.a)*(1.-smoothstep(5.,26.,distance(cameraPosition,snowPos)));
-      outgoingLight+=vec3(.75,.65,.48)*glint*(.6+.8*fresh);
-      outgoingLight=outgoingLight*1.16/(1.+.3*outgoingLight);
-      #include <opaque_fragment>
-    `)
-  }
+  // Pattern-free snow from SnowKit. The course attribute (s, d, half width)
+  // tells groomed piste from powder, with a ragged noisy edge between them.
+  SnowKit.snow(this.snowMat,{key:'piste',uniforms:{boots:this.surface.boots},
+    vertex:'attribute vec3 course;varying vec3 crs;\n',vmain:'crs=course;',
+    pars:'varying vec3 crs;uniform vec3 boots;\n',
+    fresh:'smoothstep(crs.z+.8,crs.z+4.5,abs(crs.y)+2.2*(skMeso-.5))',
+    facet:'skFresh*.45',
+    opaque:'vec2 boot=(sw.xz-boots.xz)*1.6;outgoingLight*=1.-.35*exp(-dot(boot,boot))*exp(-max(0.,boots.y-sw.y)*.9);'})
  }
  // Centreline samples, for placing scenery that is given in world space.
  makeLine(){
@@ -5951,14 +6070,17 @@ class Piste extends Alpine{
   g.setAttribute('size',new T.BufferAttribute(new Float32Array(cap),1))
   this.sprayCap=cap
   this.pixels={value:400}
-  this.crystals=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{pixels:this.pixels},
-    vertexShader:`attribute vec4 tint;attribute float size;uniform float pixels;varying vec4 vTint;
+  this.crystals=new T.Points(g,new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{pixels:this.pixels,skSun:SnowKit.uniforms.skSun,skSunColor:SnowKit.uniforms.skSunColor},
+    vertexShader:`attribute vec4 tint;attribute float size;uniform float pixels;uniform vec3 skSun;varying vec4 vTint;varying float vGlow;
       void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
+      // Ice crystals scatter light forward: powder glows when the sun is behind it.
+      vec3 view=normalize((modelMatrix*vec4(position,1.)).xyz-cameraPosition);
+      vGlow=pow(max(dot(view,skSun),0.),3.);
       gl_PointSize=clamp(size*pixels/max(.2,-mv.z),1.5,64.);vTint=tint;}`,
-    fragmentShader:`varying vec4 vTint;
+    fragmentShader:`uniform vec3 skSunColor;varying vec4 vTint;varying float vGlow;
       void main(){vec2 c=gl_PointCoord-.5;float r=length(c);if(r>.5)discard;
       float lit=clamp(.7-.7*c.y+.2*c.x,0.,1.);
-      vec3 col=mix(vec3(.72,.78,.94),vec3(1.,.99,.96),lit)*vTint.rgb;
+      vec3 col=mix(vec3(.62,.72,.95),mix(vec3(1.),skSunColor,.35),lit)*vTint.rgb+skSunColor*vGlow*.9;
       gl_FragColor=vec4(col,vTint.a*(1.-smoothstep(.12,.5,r)));}`}))
   this.crystals.frustumCulled=false;this.crystals.renderOrder=3;this.world.add(this.crystals)
   // Lingering powder clouds behind carves, skids and landings.
@@ -6103,6 +6225,10 @@ class Piste extends Alpine{
      m.material.rotation=d.spin+(1-u)*.6
      const near=GS.clamp((m.position.distanceTo(this.camera.position)-1.5)/4)
      m.material.opacity=d.strength*Math.min(1,(1-u)*7)*u**.7*near
+     // Backlit powder glows warm; powder with the sun behind the camera stays cool white.
+     const glow=Math.max(0,(this.glowV||(this.glowV=new THREE.Vector3())).subVectors(m.position,this.camera.position).normalize().dot(this.sunDir))**3
+     const sc=SnowKit.uniforms.skSunColor.value
+     m.material.color.setRGB(.86,.9,1).lerp(sc,.15);m.material.color.r+=.55*glow*sc.r;m.material.color.g+=.55*glow*sc.g;m.material.color.b+=.55*glow*sc.b
      m.visible=true
    }
    this.dust.length=live
@@ -6234,6 +6360,7 @@ class Piste extends Alpine{
      this.flow.travel.value=x
      this.flow.aspect.value=aspect
      this.flow.focus.value.set(.2*Math.sin(r.yaw),.16)
+     SnowKit.uniforms.skTime.value=performance.now()/1000
    }
    if(overview)this.rush.visible=false
    this.sky.position.copy(cam.position)
@@ -6264,14 +6391,19 @@ class Piste extends Alpine{
    this.contact.material.opacity=.42*fade*fade
    const at=this.frame.position
    const center=overview?new THREE.Vector3(Q.x,Q.y,Q.z):at
-   this.key.target.position.copy(center);this.key.position.copy(center).addScaledVector(this.sunDir,80)
+   // The shadow box sits ahead of the skier, where the camera looks; the low sun
+   // lays long tree shadows across the piste. Snapped to texels so they don't crawl.
+   const box=this.shadowAt||(this.shadowAt=new THREE.Vector3()),texel=68/this.key.shadow.mapSize.x
+   box.copy(center);if(!overview){const ahead=GS.place(r.x+16,r.z*.5);box.set(ahead.x,ahead.y,ahead.z)}
+   box.set(Math.round(box.x/texel)*texel,Math.round(box.y/texel)*texel,Math.round(box.z/texel)*texel)
+   this.key.target.position.copy(box);this.key.position.copy(box).addScaledVector(this.sunDir,110)
    this.surface.boots.value.copy(at)
    // Props stop at a shorter range on phones. Only nearby sections cast shadows.
    const reach=this.mobile?150:200
    for(const section of this.sections){
      section.root.visible=section.a>focus-70&&section.a<focus+reach
      section.ground.visible=section.a>focus-70&&section.a<focus+320
-     const near=section.a>focus-60&&section.a<focus+50
+     const near=section.a>focus-50&&section.a<focus+70
      if(section.near!==near){section.near=near;for(const m of section.root.children)m.castShadow=near}
    }
    this.markers.forEach((m,i)=>m.visible=i<r.gates.length&&i>=r.next-1&&r.gates[i].x<focus+160)
@@ -6472,6 +6604,7 @@ Winter.register('gs','Giant Slalom',()=>{
    for(const e of r.events.splice(0)){
      if(e.type==='gate'){
        if(e.miss){pop(callout,'Missed gate','bad',1200);continue}
+       if(e.hit){pop(callout,'Pole hit','bad',650);if(audio.ctx&&!prefs.muted)audio.chime(660,.05);continue}
        if(e.clean&&e.combo>=3){
          pop(callout,(e.tight?'Tight · ':'')+'Clean ×'+e.combo,e.combo>=8?'hot':'good',900)
          if(e.combo%5===0)cheer(.7)

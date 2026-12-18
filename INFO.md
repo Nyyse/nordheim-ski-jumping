@@ -2,6 +2,49 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 18 December 2026 · SnowKit, cinematic light, forgiving gates
+
+Feedback: the snow looked patterned, like a repeating texture, which broke immersion. The gates were too unforgiving. The lighting was flat, with no "wow". The controls and camera are good now and were left alone. Goal: perfect snow as the foundation for the next games.
+
+### SnowKit (`snowkit.js`)
+
+A new shared module that any event can use.
+
+- **`SnowKit.snow(material, options)`** turns a Lambert material into snow. It has no texture files and nothing tiles: all detail is world-space value noise, so it never repeats.
+  - **Broad forms:** 17 m swells and 4 m undulations on the groomed piste. Untouched powder adds wind drifts, warped along the wind.
+  - **Bump lighting:** the forms light the surface through the normal (derivative bump). They fade out beyond 60 to 220 m, so they never shimmer.
+  - **Colour:** snow stays white; the light gives it colour. Packed piste is a touch cooler than powder.
+  - **Glints:** sparse ice crystals each catch the sun at their own tilt, so they twinkle as the camera moves.
+  - **Grazing light:** a warm sheen faces the sun and cool sky light falls away from it.
+  - **Tone curve:** a soft curve keeps highlights from clipping.
+  - **Options:** `fresh` (GLSL giving 0 on piste, 1 in powder), `facet`, `bump`, `opaque`, plus extra uniforms and vertex code.
+- **`SnowKit.light(material)`** adds a cinematic layer to any lit material:
+  - Soft cloud shadows drift across the whole valley with the wind.
+  - Distant haze glows in the sun's colour toward the sun.
+  - It keeps any shader patch the material already has.
+- **`SnowKit.uniforms`** holds one shared sun direction, sun colour, time, wind, cloud cover and haze for everything.
+- The old slalom snow shader (corduroy, grain and rut textures) is replaced. Corduroy at speed was the main source of the pattern look.
+
+### Cinematic light (giant slalom)
+
+- **`Piste.daylight(t)`** sets golden hour (t=0) through a low pink sunset (t=1). The race uses 0.2.
+  - The sun is low (about 15°) and comes in from the side of the fall line, so relief and shadows read across the piste.
+  - A warm cream key light, cool blue sky light in the shade, and a snow-bounce ground colour.
+- **Sky:** colours come from the same settings, with a wide warm glow around the sun near the horizon.
+- **Shadows:** the shadow box is larger (68 m), sits 16 m ahead of the skier where the camera looks, and snaps to texels so shadows don't crawl. Trees within 50 m behind to 70 m ahead cast them.
+- **Powder:** spray crystals and powder clouds scatter light forward. They glow warm when the sun is behind them and stay cool white otherwise.
+
+### Forgiving gates
+
+- Only the skier's centre must pass inside the turning pole, with 55 cm of grace (`GS.GATE_GRACE`). Before, both skis had to pass, and one ski over the pole was a disqualification.
+- If a ski crosses the pole but the body is inside, it's a **Pole hit**: a short callout and click, a 1.5% speed loss, and the clean combo resets. No disqualification.
+- `slalom-test.cjs` checks that a ski over the pole only brushes it, that passing 40 cm wide is allowed, and that 80 cm wide is a miss.
+
+### Testing
+
+- All tests pass. The browser race totals 1:48.33 on Chrome and WebKit. The phone-viewport scene is about 283,000 triangles and 171 draw calls, the same as before.
+- The per-pixel snow and cloud-shadow work is heavier than before and is not yet measured on a real phone.
+
 ## 17 December 2026 · The real piste, calmer camera, no wallhack
 
 Feedback: the camera shake was too much, the skier sometimes clipped into the snow, the snow looked like a flat object with no texture or depth, and the hill showed elevation changes "like a wallhack" (blue edge lines, and the course visible through hills).
