@@ -2,6 +2,16 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 18 December 2026 · Biathlon terrain and athlete corrections
+
+- Trail.surfaceY samples the triangle under a world point. The athlete follows the longitudinal and cross slopes, with separate pitch and clearance for each ski. Pole tips and nearby props use the same mesh. The vertical tile skirts have separate normals and the far mountains no longer overlap the course.
+- The torso now faces outward. Skate tips spread in the direction of travel and their tails keep clearance. Both range poses have revised arms, legs, rifle placement and mat contact. After the fifth shot the athlete rises during the existing departure delay.
+- The grandstand, range signs and fences have been moved or supported. There are openings for the approach, penalty entry and return. The chase camera follows changes in slope and the penalty oval. Practice still skips the middle of the lap by design.
+- The shoot button waits for the bolt to finish cycling before showing ready. Browser tests wait for the same state and count each shot.
+- Steering now has a lateral limit inside the barriers. The range approach centres on the assigned mat. Loop curvature uses the shortest signed angle across the seam. The exit rejoins at the correct location, removing a 12 m backtrack. Interpolation resets between paths.
+- Run `node biathlon-test.cjs` for race logic, all 30 mats, both closed seams and the return junction. After packaging, `node bi-contact.cjs` checks sampled ski clearance and raycasts in Chrome. `node bi-browser.cjs` exercises the full sprint in Chrome and WebKit.
+- Next check touch steering at the barriers and watch the range transitions on a physical phone. The clearance test samples the skis, so it cannot rule out every equipment overlap.
+
 ## 18 December 2026 · Biathlon rebuilt from real references
 
 Feedback on the first biathlon: the track floated, the athlete looked wrong (skis, helmet, suit), the camera stuck to the skier, there was no readable stamina or heart rate and no clean UI, speeds made no sense, nothing had weight, there were no fans, the lighting was flat, and the shooting was too shaky with no weight to the shots. Watch real biathlon and match it.
