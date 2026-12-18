@@ -1,6 +1,87 @@
 # Nordheim Winter Games · Project handoff
 
-[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+
+## 18 December 2026 · Bobsleigh, skeleton and luge on the Nordheim ice track
+
+Request: the biathlete's downhill tuck looked wrong; then build an ice track, with a separate model, start and handling for luge, skeleton and bob, and physics as close to real life as possible. The answers to the design questions:
+- **Controls.** Real technique: swing the sticks to push, load in at the right moment, then steer subtly.
+- **Track.** An original track built to real specs.
+- **Order.** The track first, then all three sleds.
+- **Camera.** A low chase camera mixed with TV shots.
+
+### Tuck fix (biathlon)
+In the downhill tuck the hips sank low and far back (a 69° knee) and the knees splayed. The hip now drops 0.15 m instead of 0.31 m and sits only 6 cm back. The trunk leans further over the knees, and the knees stay closer together. The biathlete's hips are slimmer in the model (pelvis 0.162/0.118 m).
+
+### The track (`slide.js`, `icetrack.js`)
+- **Layout.** 1.72 km to the line, 149 m of drop, then a climbing outrun.
+- **Curves.** 16 named curves, each with clothoid entries and exits:
+  - Nordheim, Birch, Kessel and Bergkurve.
+  - Labyrinth I–III.
+  - A 176° hairpin.
+  - Gate.
+  - A 360° spiral that passes 12 m over its own exit.
+  - Raven and Fjell.
+  - The Omega pair.
+  - Lantern and the finish curve.
+- **Grades.** Up to 17 %. Short straights separate the opposite-handed curves, as on real tracks.
+- **Walls.** The cross-section is a flat floor with arc walls that turn vertical. Wall radius and height grow with the curvature: about 1.2 m on the straights and up to 5 m in the tight curves.
+- **Visuals.** The ice you see is the same cross-section the physics rides on. It has painted blue and red lines, NORDHEIM / WINTER GAMES lettering under the ice and a fresnel sky reflection. Around it are white concrete shells on pillars, and sunshade roofs with lamps over every curve. A start house and timing gate, a finish house and screen, and fans along the finish and in the big curves stand on forested terrain fitted to the track.
+
+### Physics (real numbers)
+- **Masses.** Bob 390 kg with the crew, skeleton 115 kg, luge 118 kg, the rule maxima.
+- **Drag area.** Bob 0.215 m², skeleton 0.098 m², luge 0.066 m².
+- **Friction.** Steel on ice, μ about 0.005.
+- **Runner load.** Gravity into the wall, plus the curve's centripetal term and the dips' vertical curvature. That load is the g-force shown on the HUD, peaking at 4–5 g.
+- **Line through the curves.** The sled settles high on the wall at its balance angle. Steering adds sideways acceleration, but turned runners scrub speed.
+- **Chatter.** Runner chatter adds a seeded, speed-dependent sideways wander. Left alone, the sled drifts onto the walls, and every wall hit costs speed. Low straight walls stop the sled. A tall curve wall can be ridden to the lip, and going over it is a crash ("over the lip" for the bob, "thrown off" for skeleton and luge).
+- **Reference times.** These are the rivals' pace: bob 63.2 s at 136 km/h, luge 65.8 s at 135 km/h, skeleton 67.9 s at 122 km/h.
+- **Start times.** The start split from the 15 m eye to 65 m is bob 4.53 s, skeleton 4.78 s, luge 5.42 s.
+- **Push.** Each step is worth most at about four steps a second with alternating sticks. Swinging the same stick twice is weak.
+- **Luge start.** The luge is fastest at the bottom but has the slowest start: rock back, pull, then paddle.
+
+### Models (`art/slider_build.py`, `art/export_slider.py` → `slider-model.js`)
+- **Athlete.** The biathlete's body and 19-bone rig, more muscular (shoulders, glutes, thighs). A navy speed suit with a white yoke, red leg stripes, a full helmet with a smoked visor, and spiked shoes. AO is baked as before.
+- **Sleds.** All three are built from code in Blender:
+  - **Bob.** 2.7 m long: a lofted fibreglass hull with a domed cowl, a chassis with four runners, axles and bumpers, push handles, a tail bar, steering rings and a brake lever.
+  - **Skeleton.** A 1.1 m saddle on round runners, with bumpers and handles.
+  - **Luge.** Curved runners rising for the calves, steel blades, two bridges and a seat pod.
+- **Rig.** `BiathleteRig` now takes any model with the same skeleton and skips skis, poles and rifle when the model has none.
+- **Poses** (`slider-pose.js`). Every pose is placed in the sled's frame:
+  - **Bob.** Pilot and brakeman sprint on the push handles and rear bar, and the gait is locked to your steps. The pilot jumps in first. The pilot drives on the rings and the brakeman folds down behind him; after the line the brakeman sits up.
+  - **Skeleton.** A bent-over sprint with a hand on the sled and a dive, then head first with the chin over the ice. Steering drops a shoulder and a knee.
+  - **Luge.** Sitting at the start handles, the slider rocks with the sticks, pulls, paddles the ice, then lies back feet first. Steering presses a calf and a shoulder.
+
+### The events (`sliding.js`)
+- **Events.** Three separate events: Bobsleigh, Skeleton and Luge, each with its own home card, best time and medals.
+- **Race format.** Two runs with times added, against 24 invented sliders from real sliding nations, spread like a World Cup field. Training runs are unranked.
+- **Start.** Swing the sticks forward and back, one after the other, or tap Space for each step. For luge, pull both sticks back, then forward, then swing to paddle. Load / Dive / Lie back is a button or Enter, before the end of the push zone; the crew loads late if you don't.
+- **Run.** Steer with either stick sideways (A/D, ←/→), on a soft curve near the centre.
+- **HUD.** A TV bar with run time and split, speed and g at the top, and a track map with the sled and the current curve name. Splits show the gap to the leader at that eye and your place.
+- **Cameras.** A TV dolly beside the start ramp, then a low chase camera inside the channel that rides with the sled and rolls a third of the way with the wall, then a trackside finish shot.
+- **Sound.**
+  - Spikes biting the ice, paddle scrapes and the thump of loading.
+  - A runner hiss that brightens with speed and load, and scrapes when you steer.
+  - The channel's rumble, wind that grows under the roofs, wall bangs and a start chime.
+  - The crowd at the start and finish, and a cheer at the line.
+
+### Testing
+- **`slide-test.cjs`** (new, in the publish script):
+  - Track specs, clearance where the track passes over itself, and wall heights.
+  - Real speeds, g and times for each sled, and the sled order.
+  - Steered runs stay clean, and unsteered sleds find the walls.
+  - Sawing at the ropes loses time.
+  - Rhythm beats one-sided pushing, and the luge pull.
+  - Field size and spread.
+- **Browser.** A full run of each event in Chromium (start, push, load, ride, splits, results) with no errors.
+- **The rest of the suite** passes.
+
+### Next
+- Visible start handles for luge.
+- Tiered stands under the finish fans.
+- A replay of the run.
+- Four-man bob.
+- Brighter light under the roofs.
 
 ## 18 December 2026 · Biathlete polish: build, motion, shot and crowd feedback
 
