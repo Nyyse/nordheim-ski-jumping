@@ -2,6 +2,27 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 18 December 2026 · A rigged biathlete from Blender
+
+Request: model the biathlete in Blender, as close as possible to reference photos of a World Cup biathlete, in the game's low-poly style, with a clean model and rig.
+
+### The model (`art/`)
+
+- **Look.** After the photos: a slim female racer in a black one-piece suit with gold piping down the outside of the arms and legs, red hip panels and a high collar. A white bib with a red top band and a green bottom band, the number front and back. A red knit cap with a white folded band, a blonde bun, wraparound glasses with a white frame, black gloves closed round the grips, black skate boots with yellow toe caps and cuffs, yellow skis, orange poles and a wood-stock rifle with red spare magazines. The face is generic, and every sponsor logo is replaced with NORDHEIM and WINTER GAMES: no real person or trademark is copied.
+- **Topology.** The body is a Skin-modifier cage subdivided twice: one closed, all-quad mesh with edge loops at every joint (6.5k triangles). Anatomy passes add the glutes, bust, lumbar curve, shoulder blades, quads and calves. The cap, glasses, bib and harness are shells of the head and body, trimmed by planes, so every edge is a straight loop. Boots and gloves are single Skin meshes. In total the athlete is about 12k triangles, and the skis, poles and rifle add 2k.
+- **Rig.** 19 bones: pelvis, spine, chest, neck, head, then for each side a collarbone, upper arm, forearm and hand, and a thigh, shin and foot. The bone lengths are the game's own: thigh 0.48 m, shin 0.46 m, upper arm 0.31 m, forearm 0.33 m plus the hand, and hip to shoulder 0.54 m. Every bone's Z axis faces forward (up for the feet). The body uses automatic heat weights, cleaned and normalized to at most 4 bones per vertex. The head, cap, glasses and hair are rigid on the head bone, gloves on the hands, and the boots blend from foot to shin up the cuff. The bib and harness copy the body's weights. A test pose with an 85° knee bend, a deep lean and arms reaching deforms cleanly.
+- **Files.** `art/biathlete_build.py` builds everything from code. `art/export_biathlete.py` writes `biathlete-model.js`: 340 KB, Int16 positions, Int8 normals, sRGB colours and 4 weights per vertex. `art/biathlete.blend` is the saved scene, and `art/render_check.py` makes the check renders. To change the athlete, edit the build script, run it and then the exporter in Blender, and rebuild the game.
+
+### In the game (`biathlete-rig.js`)
+
+- `BiathleteRig` builds a `SkinnedMesh` for the suit, glasses, bib and harness on one skeleton, plus rigid skis, poles and rifle. It keeps `Biathlete`'s part interface, so the existing pose code drives it unchanged. The pose writes joints into invisible placeholders, and `sync()`, called at the end of `pose()`, turns them into bone frames. Bones run joint to joint. The forward axis comes from the sagittal plane plus the knee or elbow bend direction, so limbs never twist. The head follows the game's head transform, and the feet follow the skis.
+- The bib is a canvas texture on the exported UVs, with the number front and back. The harness hides at the range, as the straps did. The poles are modelled at their real 1.56 m.
+- The player uses `BiathleteRig`. The 29 on-course rivals keep the rigid `Biathlete` model, because its parts are copied into shared instanced draw calls.
+
+### Testing
+
+`biathlon-test`, `package-mobile`, `offline-test` and `bi-browser` (Chromium and WebKit, a full race) pass. Close-up renders checked the skating, tuck, carry, prone and standing poses.
+
 ## 18 December 2026 · Biathlon sprint field and stadium
 
 - 29 rivals now ski the course and shoot from individual lanes. The race uses compressed 1.5-second start intervals. Catching a bib on the snow and beating its elapsed time are separate goals. The HUD identifies the closest racer up to 35 m ahead on your lap.
