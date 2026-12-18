@@ -2,6 +2,15 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 18 December 2026 · Biathlon sprint field and stadium
+
+- 29 rivals now ski the course and shoot from individual lanes. The race uses compressed 1.5-second start intervals. Catching a bib on the snow and beating its elapsed time are separate goals. The HUD identifies the closest racer up to 35 m ahead on your lap.
+- Each rival runs through the ski simulation at 10 Hz before the countdown. Timed poses, ten shots, 150 m loops, splits and finish times come from the same run. Passing lines are visual and contact carries no penalty. The renderer shares a rig and draws up to nine nearby racers on mobile and fourteen on desktop. Range practice remains solo.
+- Moved the mats 22 m closer to the straight and the grandstand 4 m closer. The targets stay 50 m from the mats. Coaches stand behind a low rail. Entry and departure follow separate routes.
+- Neutral steering follows the curvature without pulling toward the middle. The range entrance still lines up the skis for shooting.
+- Removed electronic countdown notes and synthetic cowbells. Recorded ski glide, alternating edge sounds, pole crunch and stadium recordings now respond to the race. Nearby rifle reports fade with distance.
+- Tests cover neutral steering, coach clearance for all lanes, visible competitors, split times and penalty playback. Next check sustained performance and sound balance on a physical phone.
+
 ## 18 December 2026 · Biathlon stride, stadium and shooting
 
 - Removed unused cloud and spray sprites at the start. Nearby fans wave as the racer passes.
