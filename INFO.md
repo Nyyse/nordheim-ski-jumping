@@ -1,6 +1,36 @@
 # Nordheim Winter Games · Project handoff
 
-[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+
+## 18 December 2026 · Biathlon sprint, start procedures, SnowKit on the jump
+
+Feedback: use SnowKit on ski jumping with less patterning at the sides. The ski spray looked like big snowballs. Neither event should start instantly. The hands looked like blobs. Then build biathlon as a real-life simulation: a real trail with elevation, the two sticks as the athlete's arms, heart rate and stamina, realistic prone and standing ranges and penalty loops, sprint first.
+
+### Biathlon sprint (`?sport=bi`)
+
+- **Rules.** 10 km sprint: three laps of 3.3 km, prone shooting after lap 1, standing after lap 2, five shots each, and a 150 m penalty loop for every miss. Interval start from a 10 s start gate; the clock runs from the signal whether you go or not. 29 rivals with real nations.
+- **Trail** (`biathlon.js`). The lap is a centripetal Catmull-Rom spline through 19 control points, sampled every metre: 52 m height difference, 98 m total climb per lap, grades up to 19 %, a 4.2–5 m wide trail, a wide stadium. Range approach, exit and the penalty-loop oval are separate paths that join the lap. Splits at 1.1 and 2.2 km, range in and out, and the finish.
+- **Skiing.** Each stick is one arm. Swinging it forward and back is a pole push; both together is a double-pole push worth 25 % more. Every push adds speed, raises the heart rate and costs stamina. Sticks centred is autorun: a steady aerobic pace that holds speed, during which stamina slowly comes back. Sideways steers. Gravity, snow friction, air drag and an automatic tuck on descents set the speed. Race time is compressed on the trail (a ~6-minute session shows a real ~24-minute race time) and runs in real time at the range.
+- **Heart rate and stamina.** Heart rate follows power with separate rise and fall rates. Above threshold, stamina drains quadratically. The bar's white marker is the ceiling, which falls through the race (about 0.6 at the end), so stamina never fully recovers. Tired arms push weaker; an empty tank also slows the pace.
+- **Pacing results (headless).** Autorun only finishes in about 25:50, pushing everywhere until empty about 24:00, and pushing on the climbs only about 23:30. The rival winner is usually around 23:50. Each miss costs about 25 s.
+- **Shooting.** The camera goes over the shoulder and a 2D sight picture shows the plate through the front ring. The left stick aims (70 mm/s prone, 95 mm/s standing). On the right, **Shoot** and **Reload** replace the stick; you cycle the bolt after every shot (Space and R on a keyboard). Targets are real size at 50 m: 45 mm prone hit zone, 115 mm standing. Sway is rhythmic drift, breathing and a heartbeat kick, plus unpredictable tremor; all grow with heart rate, standing and fatigue. The trigger pull adds a jerk, and the wind is shown by flags. A careful test shooter hits about 96 % prone and 81 % standing when arriving at 150 bpm, and about 85 % and 79 % at 175 bpm.
+- **View** (`trail.js`, extends `Piste`). SnowKit ground with a groomed lane, snowplough banks and faint skate marks, a forest with firs along the trail, blue and orange trail markers every 25 m, kilometre boards, the range (30 lanes, mats, live target plates, wind flags), the penalty loop, the start and finish gantry, a grandstand, fans on the climbs and a big screen. The skating stride, prone and standing poses, and the rifle on the back or shouldered. The menu shows a broadcast crane shot of the stadium.
+- **Controller** (`sprint.js`). Start gate, stick and keyboard input, a HUD (race time, speed, a pulsing heart rate, lap, km, stamina bar and ceiling), split boxes against the field, range call-outs, synthesized rifle, plate and bolt sounds, results with place and medals, and range practice (short run-ins). Stored in `nordheim.bi.v1`.
+
+### Start procedures
+
+- **Ski jumping.** The start light is red for 2.5–4.5 s, then turns green (wind check). Pushing off on red is held back. After green you have 10 s, then "Late start" sends you automatically.
+- **Giant slalom.** The start hut beeps for 10 s. Pushes are ignored until the 5 s window opens ("Too early"). The window runs from −5 to +5 s, and at +5 s you go automatically with "Late start".
+
+### Snow, spray and hands
+
+- The jump hill's snow now uses SnowKit noise (broad, meso, fine and drift layers fading with distance) instead of tiled textures. The ribs are reduced, and the glitter uses random hash cells, so the sides no longer repeat.
+- The spray grains and the kicked-up clods in both events are about a third of their old size, with shorter lives.
+- The gloves are modelled: cuff, back of the hand, rolled fingers, knuckles and a thumb. In the slalom they close round the pole grips; on the jump they are open hands.
+
+### Testing
+
+`biathlon-test.cjs` (headless: course geometry, autorun and pushing races, heart rate, stamina ceiling, shooting and penalty loops) and `bi-browser.cjs` (Chromium and WebKit: home card, start gate, skiing, both ranges with Space and R, the results table of 30) are new. The jump and slalom start-procedure tests were updated, and the whole suite passes.
 
 ## 18 December 2026 · SnowKit, cinematic light, forgiving gates
 
@@ -260,7 +290,7 @@ This repository hosts the generated playable files. The editable project lives i
 1. Run `node pose-test.cjs` for glove contact and arm and leg clearance. Inspect `node pose-preview.cjs` and repeat with `--lower`. Check the gate, push-off, tuck and takeoff.
 2. Run `node package-mobile.cjs` and `node offline-test.cjs`. The browser checks use the local Playwright setup. Test two-thumb input and landscape rotation.
 3. Update this file in the editable project with the change, implementation, test findings and next work for every release. Keep the notes suitable for a public repository.
-4. Run `publish-github.ps1` with a descriptive commit message. It runs the simulation, takeoff, camera, pose, signal and slalom checks, packages the game and pushes the release and notes to main. GitHub Pages serves the root. Run `node live-check.cjs` after deployment.
+4. Run `publish-github.ps1` with a descriptive commit message. It runs the simulation, takeoff, camera, pose, signal, slalom and biathlon checks, packages the game and pushes the release and notes to main. GitHub Pages serves the root. Run `node live-check.cjs` after deployment.
 
 ## How to add another sport
 
@@ -271,6 +301,7 @@ This repository hosts the generated playable files. The editable project lives i
 
 ## Next work
 
+- Biathlon: playtest arm-swing rhythm and steering on phones, and the shooting difficulty with real thumbs. Then add the next formats (pursuit, individual with the 1-minute penalty, mass start) using the same trail and range.
 - Test short and long turns on the steep sections. Watch whether the outside pressure ring swaps naturally and the next gate stays visible through the powder.
 - Playtest slalom on physical phones with Low Power Mode off. Review turns in the fastest sector, thumb travel, spray visibility and long-session performance. Keep jump tuning unchanged.
 - Add another alpine course using the existing skier and timing system. Evaluate downhill or super-G next. Their rules, gate spacing and speed should be set separately.
