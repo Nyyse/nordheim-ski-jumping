@@ -2,6 +2,19 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 18 December 2026 · Biathlete polish: build, motion, shot and crowd feedback
+
+Feedback: the athlete looked bony. The skating swung left and right in a weird way; it should be less detailed but more polished. There was no shooting sound and no reaction from the fans.
+
+- **More meat.** Every cross-section of the body cage is thicker: deltoids and upper arms about 25 %, forearms 30 %, thighs and calves about 20 %, the trunk 11–15 %, and a thicker collar. The head is 5 % bigger to stay in proportion, with ears added. Short-range ambient occlusion is baked in Cycles into a per-vertex `AO` attribute (`bake_ao` in `art/biathlete_build.py`). The exporter multiplies it into the colours (30 % floor), darkening the armpits, crotch, bib edges, collar, cap rim and boot cuffs. The athlete is now about 11k triangles.
+- **Calmer skating** (`trail.js` pose, shared with the rivals). The weight shift was a squarish `tanh` curve that slid the hips ±19 cm, and the stacked offsets swung the head about ±30 cm. It is now a smooth sinusoid: the pelvis moves ±8.5 cm, the head ±10 cm, and the whole body leans over the gliding ski. The hips bob less, the shoulders twist half as much, and the pole-push crunch is gentler. Climb posture and steering yaw are smoothed (2.5/s and 6/s), so the body eases between flats and climbs instead of jumping with the grade. Measured in the browser: pelvis side range 0.17 m, head 0.195 m (it was about 0.6 m).
+- **Rifle carry.** The rifle sits 2.5 cm closer to the back, centred on the bib of the fuller body.
+- **Shot sound.** The old report was a low-pass puff plus a 120→42 Hz thump, and phone speakers drop everything below about 200 Hz, so on a phone it vanished under the ski and crowd loops. It is now a 3.2 kHz crack, a 1.5 kHz body, a 230→70 Hz thump of the action, and two echoes off the berm and the stands. A hit rings the steel plate (1.9, 3.1 and 4.7 kHz) and clacks the flap; a miss puffs snow.
+- **Fans react.** A hit plays a real cheer from the stadium recording and a miss a low groan. Cowbells ring where fans line the climbs. Visually, every fan bounces gently, more when you pass, and the stands within 30 m jump on a hit, fading out by 90 m (a vertex-shader bounce on the crowd batches, `fanBounce`). The waving arms near the camera go up and speed up on a hit (`cheer` in `trail.js`, called from `sprint.js`).
+- **Bib.** The team and WINTER GAMES text is sized to fit the visible panel.
+
+Testing: the whole suite passes (unit tests, slalom, biathlon, controls, packaging, offline, and the giant slalom and biathlon browser races).
+
 ## 18 December 2026 · A rigged biathlete from Blender
 
 Request: model the biathlete in Blender, as close as possible to reference photos of a World Cup biathlete, in the game's low-poly style, with a clean model and rig.
