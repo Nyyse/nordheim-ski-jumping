@@ -2,6 +2,14 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Giant slalom and ski jumping · Blender athletes and ski contact
+
+- Both WebGL events now use purpose-built Blender athletes on the 19-bone rig. The alpine skier wears bib 23, mirrored goggles and buckled boots with shaped 1.93 m skis and 1.16 m race poles. The jumper wears bib 17 with a fuller suit, yellow helmet, white boots and wide 2.56 m skis. The inrun uses repeated Blender rail sections with joint plates and fixings. The ramp profile, start gates, takeoff timing and flight physics are unchanged.
+- In giant slalom the difference in pressure between the two skis moves the pelvis across the stance. The outside leg extends as the inside leg flexes. The skier rises on release and the downhill-facing torso moves less than the legs. The loaded ski throws a stronger fan of snow. The moving chase camera sits 35–45 cm closer. Reduced motion keeps its previous framing.
+- The skier and tracks sample the triangles of the visible piste. Each ski fits its pitch to a separate set of snow heights with clearance for the engaged edge. Bindings carry the boots, and a two-segment leg solve keeps the knee between hip and ankle. The poles retain their length as the arms move.
+- The local editable source is art/snow.blend. Export edited meshes with `blender -b art/snow.blend --factory-startup --python-exit-code 1 -P art/export_snow.py`. Running art/snow_build.py from a clean background session regenerates the scene and overwrites that file. The web bundle embeds snow-model.js. The original Canvas fallback remains available for jumping.
+- Checked both directions of a carve, neutral stance, inrun, flight and landing. Chrome and WebKit finished two automated slalom runs in a combined 1:48.33 each and both recorded a 145.5 m telemark with timed inputs. Next, test responsiveness and contact on physical phones, particularly over the knoll and beside the berms.
+
 ## Sliding events · Single sleds and racing line
 
 - Skeleton has a teal suit, a low saddle with rounded bumpers and twin steel runners. The athlete runs alongside the sled, dives with the heels raised and settles chest first. Steering shifts the shoulders, head and feet.
