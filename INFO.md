@@ -2,6 +2,14 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Sliding events · Single sleds and racing line
+
+- Skeleton has a teal suit, a low saddle with rounded bumpers and twin steel runners. The athlete runs alongside the sled, dives with the heels raised and settles chest first. Steering shifts the shoulders, head and feet.
+- Luge has a copper race suit, a contoured pod, bridges and curved runners. The rider paddles, pivots back around the hips and settles the hands onto the side grips. The shoulders come up during braking.
+- The bobsleigh pilot sits lower with the visor just over the cowling. All three events show a soft turquoise guide on the ice after the start. Each guide follows a separate simulated rival using a strong push and calm conditions. It fades out 52 metres ahead. Speed and steering can change the best line for an individual run.
+- Edit art/singles.blend and re-export with `blender -b art/singles.blend --python-exit-code 1 -P art/export_singles.py`. Running art/singles_build.py regenerates the file from scratch. After a base slider export, run both export_bob.py and export_singles.py with their respective scenes. The animation lives in slider-pose.js and the guide in icetrack.js.
+- Checked the push, load and racing poses in Chrome and ran two heats per sport at 844 × 390. Next, check line contrast and frame pacing on physical phones.
+
 ## Two-man bobsleigh and spiral bridge
 
 - The new Blender bob has an open cockpit, four curved steel runners, a separate frame, retractable push handles and a red, white and navy No. 07 livery. The pilot and brakeman wear matching suits with distinct helmets. The pilot pushes with the inside hand, and the crew loads in sequence before tucking behind the cockpit rim.
