@@ -2,6 +2,41 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 21 December 2026 · The ice track rebuilt in Blender
+
+Request: "track is terrible its not ice its floating has no textures no substance nothing, thats why i thought blender would be better to build ice pipe."
+
+**What was wrong.**
+- The ice surface was wound facing down. From above, the camera looked straight through it to the snow 1–2 m below. So the sled seemed to float over a ribbon of snow between two thin concrete beams on stilts.
+- Nothing had a texture. The shell was a thin strip that stopped 0.75 m under the ice. Roofs stood on 18 cm steel sticks.
+
+**What changed.**
+- **Ice.** The ice is still generated in the game from the physics stations, so what you see is exactly what the sled rides; handling and times are unchanged.
+  - The faces now point up.
+  - It gets a tileable ice texture: scratches, runner tracks, snow dust in the scratches, frost.
+  - The lettering on the curve walls was rotated 180°. It now reads correctly from inside the channel.
+- **Structure.** The rest is built in Blender from the same stations:
+  - `art/export_track_data.cjs` writes `art/track_data.json`: every ice ring, wall lip, the ground level beside each wall, the roofed stretches, and where the spiral crosses itself.
+  - `art/track_build.py` builds the solid concrete channel. It has a thick coping and outer walls that go at least 0.9 m into the ground, and a foundation strip.
+  - It adds snow banked against the walls and snow on the copings.
+  - At the spiral, the upper deck becomes a bridge on concrete piers with a cross-head, clear of the lower track.
+  - Roofs: glulam timber portal frames every 8 m on concrete pads, with knee braces and beams, a corrugated steel roof with timber fascia and snow on top, and lamps under the beams.
+  - Galvanised railings on the tall curve walls and the bridge. Floodlight poles along the open straights, kept clear of the start TV camera. Yellow timing eyes at the start and the splits.
+- **Textures and export.**
+  - `art/track_tex.py` makes the textures (ice, board-formed concrete, corrugated metal, glulam timber) in `art/tex/`.
+  - `bake_track_ao` bakes ambient occlusion into the vertex colours.
+  - `art/export_track.py` writes `track-model.js` (`TrackModel`, 2.7 MB): 102 chunks, quantised positions, normals, UVs and colours, plus the textures as JPEG.
+  - `IceTrack.makeStructure` loads it. The old procedural shell, pillars and roofs remain only as a fallback.
+- **Rebuild.** In Blender, exec `track_tex.py` (`make_textures()`) and `track_build.py` (`build_track()`, `bake_track_ao(...)`), then `export_track.py` (`export_track()`). `art/track_render.py` makes preview renders. Source: `art/track.blend`.
+- **Size.** `Winter Games.html` grows from 7.2 MB to 9.7 MB.
+
+**Testing.**
+- slide-test passes with unchanged reference times (bob 63.23, skeleton 67.92, luge 65.81).
+- Full browser runs for all three sleds finish with no errors: bob 1:04.80, skeleton 1:08.77, luge 1:05.95.
+- Renders were checked from the chase camera, the start shot, inside the curves, and outside at ground level, from the air and at the spiral.
+
+**Next.** Fewer vertices in the timber frames (28k), which would trim the file. Real curve-number signs and a start house in the same Blender style.
+
 ## 18 December 2026 · Bobsleigh, skeleton and luge on the Nordheim ice track
 
 Request: the biathlete's downhill tuck looked wrong; then build an ice track, with a separate model, start and handling for luge, skeleton and bob, and physics as close to real life as possible. The answers to the design questions:
