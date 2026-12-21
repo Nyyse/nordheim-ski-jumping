@@ -2,6 +2,13 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Sliding events · Track signs, starts and combined timing
+
+- The map previews upcoming bends with direction and distance, marks the splits and counts down to the finish. Numbered signs mark all 16 turns. Start and finish banners, timber window trim and moving fans add detail to the venue.
+- Luge now has fixed pull bars at the positions used by the hand rig. Crew animation starts fresh every heat.
+- Second-run splits include first-run times for everyone. Rival finish splits agree with their official times. The final heading shows the combined time. Rounding carries hundredths across minute boundaries.
+- The Blender channel and sled physics are unchanged. Reference runs remain 63.23, 67.92 and 65.81 seconds for bob, skeleton and luge. Chrome checks at 844 × 390 covered both heats and confirmed all 25 result rows in each event. Physical phone performance remains to be checked.
+
 ## 21 December 2026 · The ice track rebuilt in Blender
 
 Request: "track is terrible its not ice its floating has no textures no substance nothing, thats why i thought blender would be better to build ice pipe."

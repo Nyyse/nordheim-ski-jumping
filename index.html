@@ -9383,12 +9383,12 @@ const ICE=(()=>{
      const form=.0006+i*.0013+(rand()-.5)*.004
      const runs=[0,1].map(()=>{
        const k=1+form+(rand()-.5)*.0035,start=(rand()-.5)*.06+i*.004
-       return {time:ref.time*k+start,splits:ref.splits.map((t,j)=>t*k+start*(1-j*.1)),speed:ref.top*(1-form*.8)}
+       return {time:ref.time*k+start,splits:ref.splits.map(t=>t*k+start),speed:ref.top*(1-form*.8)}
      })
      return {name,nation,runs}
    })
  }
- const format=t=>{if(!isFinite(t))return 'DNF';const m=floor(t/60),s=t-m*60;return (m?m+':'+(s<10?'0':''):'')+s.toFixed(2)}
+ const format=t=>{if(!isFinite(t))return 'DNF';const ticks=Math.round(t*100),m=floor(ticks/6000),s=(ticks%6000)/100;return (m?m+':'+(s<10?'0':''):'')+s.toFixed(2)}
  return {FIELD,field,reference,START_EYE,LAYOUT,T,COUNT,LEN,DS,W,G,FINISH:finishAt,SPLITS,SPORTS,curves,Run,place,sides,cross,point,topOf,curveAt,balance,pilot,simulate,format,clamp,smooth}
 })()
 if(typeof module!=='undefined')module.exports=ICE
@@ -9437,6 +9437,22 @@ class IceTrack extends Piste{
   this.makeRoofs()
   this.makeForest()
   this.makeVenue()
+  this.makeSigns()
+  // The pull bars stay fixed to the ramp when the luge leaves the gate.
+  this.pullBars=new T.Group()
+  this.pullBars.applyMatrix4(this.sledFrame(0,0).m)
+  const steel=new T.MeshPhongMaterial({color:0x899bb0,shininess:75})
+  const rubber=new T.MeshLambertMaterial({color:0x14243b})
+  for(const side of [-1,1]){
+    for(const x of [.035,.285]){
+      const post=new T.Mesh(new T.CylinderGeometry(.019,.024,.46,10),steel)
+      post.position.set(x,.21,side*.38);this.pullBars.add(post)
+    }
+    const grip=new T.Mesh(new T.CylinderGeometry(.027,.027,.29,12),rubber)
+    grip.rotation.z=Math.PI/2;grip.position.set(.16,.44,side*.38);this.pullBars.add(grip)
+  }
+  this.world.add(this.pullBars)
+  Trail.prototype.buildCheering.call(this)
   const blocks=new Map()
   for(const g of new Set(this.crowdGeo)){
     for(const entry of this.batches.get(g)||[]){
@@ -9852,6 +9868,32 @@ class IceTrack extends Piste{
    const a=ICE.place(0),f=ICE.place(ICE.FINISH)
    return Math.hypot(x-a.x+25,z-a.z)<45||Math.hypot(x-f.x,z-f.z)<70
  }
+ fanJump(){return 0}
+ makeSigns(){
+   const T=THREE
+   this.courseSigns=[]
+   const board=(s,offset,height,width,size,text,bg)=>{
+     const p=ICE.place(s),c=document.createElement('canvas');c.width=Math.round(160*width/size);c.height=160
+     const ctx=c.getContext('2d')
+     ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,160)
+     ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='italic 900 108px Arial'
+     ctx.fillText(text,c.width/2,85,c.width-24)
+     ctx.fillStyle='#ffd34d';ctx.fillRect(0,149,c.width,11)
+     const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
+     const sign=new T.Mesh(new T.PlaneGeometry(width,size),new T.MeshBasicMaterial({map:tex}))
+     sign.position.set(p.x-Math.sin(p.h)*offset,p.y+height,p.z+Math.cos(p.h)*offset)
+     sign.rotation.y=-p.h-Math.PI/2
+     this.world.add(sign);this.courseSigns.push({s,sign})
+   }
+   board(3.78,0,3.45+ICE.place(0).y-ICE.place(3.78).y,5.6,.7,'NORDHEIM    /    START','#174698')
+   board(ICE.FINISH-.28,0,4.85+ICE.place(ICE.FINISH).y-ICE.place(ICE.FINISH-.28).y,5.6,.9,'FINISH','#bd2538')
+   for(const c of ICE.curves){
+     const s=c.from-4,p=ICE.place(s),w=ICE.sides(s),side=Math.sign(c.turn)
+     const height=side<0?w.lH:w.rH,offset=side*(ICE.W+(side<0?w.lR:w.rR)+.24)
+     this.put(this.batches,this.box,p.x-Math.sin(p.h)*offset,p.y+height,p.z+Math.cos(p.h)*offset,.065,1,.065,0x374661,-p.h)
+     board(s-.05,offset,height+.85,1.18,.72,(side<0?'‹ ':'')+String(c.n).padStart(2,'0')+(side>0?' ›':''),'#103466')
+   }
+ }
  makeVenue(){
    const T=THREE,b=this.batches,box=this.box,fans=this.crowdGeo
    const white=new T.Color(0xf1f2f5),glass=new T.Color(0x3d5578),red=new T.Color(0xc8242c),blue=new T.Color(0x1d3f9a),grey=new T.Color(0x6d7380),wood=new T.Color(0x9a6a3c)
@@ -9863,6 +9905,12 @@ class IceTrack extends Piste{
      this.put(b,box,x,y,z,14,7.5,12,white,-h0)
      this.put(b,box,x+fx*7.05,y+3.2,z+fz*7.05,.15,3.4,10,glass,-h0)
      this.put(b,box,x,y+7.5,z,15,.5,13,grey,-h0)
+     // Glulam mullions and snow cap on the glazed start house.
+     for(let i=-5;i<=5;i++){
+       const [px,pz]=at(-8.83,i)
+       this.put(b,box,px,y+3.1,pz,.18,3.65,.11,wood,-h0)
+     }
+     this.put(b,box,x,y+8,z,15.15,.18,13.15,white,-h0)
      const [lx,lz]=at(-2,0),ly=s0.y
      this.put(b,box,lx,ly-.6,lz,6,.6,4.2,white,-h0)
      for(const side of [-1,1]){const [px,pz]=at(1,side*2.4);this.put(b,box,px,ly-.4,pz,.12,3.4,.12,grey);this.put(b,box,px,ly+2.9,pz,.05,.7,1.1,side<0?red:blue,-h0+Math.PI/2)}
@@ -9900,6 +9948,7 @@ class IceTrack extends Piste{
          const y=out*(ICE.W+R+2.6+row*1.1),x=p.x-Math.sin(p.h)*y,z=p.z+Math.cos(p.h)*y
          const q=this.near(x,z,6);if(q&&q.d<3.5)continue
          const gy=this.surfaceY(x,z)
+         this.fanSpots.push([x,gy,z,-p.h-out*Math.PI/2])
          this.put(b,fans[Math.floor(this.rand()*6)],x,gy+.05,z,1,1,1,null,-p.h-out*Math.PI/2+(this.rand()-.5)*.6)
        }
      }
@@ -9954,6 +10003,7 @@ class IceTrack extends Piste{
    const T=THREE,cam=this.camera,aspect=this.w/this.h
    const V=this.camV||(this.camV={pos:null,vel:new T.Vector3(),look:null,up:new T.Vector3(0,1,0),shake:0,mode:''})
    if(V.mode!==mode){V.cut=true;V.mode=mode}
+   this.pullBars.visible=r?.sport==='luge'&&r.s<30
    let f=null
    if(r&&mode!=='tour'){
      f=this.sledFrame(r.s,r.u,Math.atan2(r.du,Math.max(r.v,3))*.7)
@@ -10014,6 +10064,8 @@ class IceTrack extends Piste{
    }
    cam.position.copy(pos);cam.up.copy(V.up);cam.aspect=aspect
    cam.fov=V.fov=(V.fov||fov)+(fov-(V.fov||fov))*(1-Math.exp(-wall*4));cam.updateProjectionMatrix();cam.lookAt(V.look)
+   Trail.prototype.cheering.call(this,r)
+   for(const {s,sign} of this.courseSigns)sign.visible=!r||s>r.s-10&&s<r.s+115
    // Speed streaks.
    const rush=mode==='chase'&&!this.reduce.matches?Jump.ease((r.v-18)/20):0
    this.rush.visible=rush>.03
@@ -10223,6 +10275,9 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
   IceTrack.prototype.posePeople=function(r,dt,f){
     if(!this.crew||this.crew.sport!==r.sport){this.crew?.dispose(this);this.crew=new Crew(this,r.sport);this.crew.group.traverse(o=>{if(o.material)SnowKit.light(o.material)})}
     const c=this.crew
+    if(c.run!==r){
+      c.run=r;c.ph=0;c.rockS=0;c.pullAt=undefined;c.after=0
+    }
     // Gait: half a cycle per step, so the legs land on the player's rhythm.
     if(r.phase==='push'&&!r.loaded){
       const steps=r.strides||0,since=r.t-(r.stepAt||0)
@@ -10265,6 +10320,11 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
 .ice-g{left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);display:flex;gap:1.6em;background:#071e39b8;border-radius:14px;padding:.3em 1.1em;align-items:baseline}
 .ice-g b{font:400 clamp(22px,4.2vh,38px) Race,Impact,sans-serif}.ice-g em{font:700 12px Barlow,Arial,sans-serif;opacity:.75;margin-left:.25em;font-style:normal}
 .ice-g .hot{color:#ffd23f}
+@media(max-height:460px){
+ #game:is([data-sport=bob],[data-sport=skel],[data-sport=luge]) .split{top:calc(env(safe-area-inset-top) + 88px)}
+ .ice-map{width:min(16vw,31vh)}
+ .ice-map span{letter-spacing:.025em}
+}
 #game[data-sport=bob] #push,#game[data-sport=skel] #push,#game[data-sport=luge] #push{font-size:clamp(18px,3.4vh,28px);padding:.5em 1.6em}
 `
  function mount(sport){
@@ -10324,14 +10384,27 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      for(let i=0;i<ICE.COUNT;i+=2){const s=i*ICE.DS;if(s>ICE.FINISH+40)break;const [x,y]=MAP(ICE.T.x[i],ICE.T.z[i]);i?c.lineTo(x,y):c.moveTo(x,y)}
      c.strokeStyle=col;c.lineWidth=w;c.stroke()
    }
-   const [fx,fy]=MAP(...[ICE.place(ICE.FINISH)].map(p=>[p.x,p.z])[0]);c.fillStyle='#ffd23f';c.fillRect(fx-7,fy-7,14,14)
+   for(const s of ICE.SPLITS.slice(1,-1)){
+     const p=ICE.place(s),[x,y]=MAP(p.x,p.z)
+     c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fillStyle='#76deff';c.fill()
+   }
+   const finish=ICE.place(ICE.FINISH),[fx,fy]=MAP(finish.x,finish.z);c.fillStyle='#ffd23f';c.fillRect(fx-7,fy-7,14,14)
  }
  function drawMap(){
    const c=mapC.getContext('2d');c.clearRect(0,0,300,300);c.drawImage(mapBase,0,0)
    const p=ICE.place(Math.min(r.s,ICE.LEN-1)),[x,y]=MAP(p.x,p.z)
    c.beginPath();c.arc(x,y,11,0,7);c.fillStyle='#e8402a';c.fill();c.lineWidth=4;c.strokeStyle='#fff';c.stroke()
    const cv=ICE.curveAt(r.s)
-   text('iceCurve',r.s<ICE.SPLITS[0]?'Start':cv?cv.n+' · '+cv.name:r.s>ICE.FINISH?'Outrun':'')
+   const next=ICE.curves.find(k=>k.from>r.s)
+   const preview=next&&next.from-r.s<=Math.max(25,r.v*1.1)
+   const bend=preview?next:cv||next
+   let label=r.s>=ICE.FINISH?'Outrun':'Finish · '+Math.ceil(ICE.FINISH-r.s)+' m'
+   if(bend&&r.s<ICE.FINISH){
+     const arrow=bend.turn<0?'←':'→'
+     label=(bend===cv?bend.n+' · '+bend.name:'C'+bend.n+' · '+Math.ceil(bend.from-r.s)+' m')+' '+arrow
+     if(!cv&&!preview&&r.s<ICE.START_EYE)label='Start'
+   }
+   text('iceCurve',label)
  }
  function clear(){pads.clear();keys.clear();for(const k of r.sticks){k.x=k.y=0}}
  function hide(){modal='';$('overlay').hidden=true;paused=false;clock.reset();Winter.measure(sticks)}
@@ -10362,6 +10435,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    if(index===0){mine=[];field=train?[]:ICE.field(sport)}
    r=new ICE.Run(sport);r.player=true
    game.dataset.phase='racing';game.classList.remove('ice-ride');shown=null;clear();hide();lastSplit='';after=0;waitT=0
+   for(const el of [callout,splitBox,toast]){clearTimeout(el.timer);el.classList.remove('show')}
    view.camV=null;stepSide=1
    text('iceRun',train?'T':String(index+1))
    pop(toast,(train?'Training':'Run '+(index+1))+' · track clear','',2000)
@@ -10376,7 +10450,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    game.dataset.phase='result';game.classList.remove('ice-ride')
    const t=r.crashed?Infinity:r.finishT
    mine[runIx]=t
-   const info='<p>'+(r.crashed?'Crashed · DNF':FMT(t))+' · Top speed '+Math.round(r.topSpeed*3.6)+' km/h · Peak '+r.peak.toFixed(1)+' g · Start '+(r.splits[0]?r.splits[0].toFixed(2):'—')+' · Wall hits '+r.hits+'</p>'
+   const info='<p>'+(r.crashed?'Crashed · DNF':(runIx?'Run 2 · ':'')+FMT(t))+' · Top speed '+Math.round(r.topSpeed*3.6)+' km/h · Peak '+r.peak.toFixed(1)+' g · Start '+(r.splits[0]?r.splits[0].toFixed(2):'—')+' · Wall hits '+r.hits+'</p>'
    if(practice){show('result',r.crashed?'Crash':FMT(t),info+'<p>Training runs are unranked.</p>',[['menu','Main menu'],['training','Again'],['race','Race']]);return}
    const n=runIx+1,sum=a=>a.slice(0,n).reduce((x,y)=>x+y,0)
    const list=field.map(f=>({name:f.name,nation:f.nation,run:f.runs[runIx].time,total:sum(f.runs.map(x=>x.time))}))
@@ -10390,7 +10464,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      head='<p>'+(medal?'<b class="medal '+medal+'">'+['Gold','Silver','Bronze'][place-1]+'</b> ':'')+'Place '+place+' / '+list.length+' · '+(place===1?'Fastest total':'+'+(me.total-list[0].total).toFixed(2)+' s')+(pb?' · Personal best':'')+'</p>'
    }
    const table='<div class="gs-ranks">'+list.map((f,i)=>'<div'+(f.name==='You'?' class="me"':'')+'><span>'+(isFinite(f.total)?i+1:'—')+' &nbsp; '+f.name+(f.nation?' <i>'+f.nation+'</i>':'')+(last?' <i>'+FMT(f.run)+'</i>':'')+'</span><b>'+FMT(f.total)+'</b></div>').join('')+'</div>'
-   const title=(last?'Final · ':'Run 1 · ')+(r.crashed?'DNF':FMT(t))
+   const title=(last?'Final · ':'Run 1 · ')+FMT(me.total)
    show('result',title,info+head+table,last||r.crashed?[['menu','Main menu'],['race','Race again']]:[['menu','Main menu'],['next','Run 2']])
  }
  const act={menu,training:()=>start(true),race:()=>start(false),restart:()=>start(practice,runIx),resume:hide,next:()=>start(false,1)}
@@ -10478,7 +10552,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
  const SPLIT_NAME=i=>i===0?'Start':i===ICE.SPLITS.length-1?'Finish':'Split '+i
  function leaderAt(i){
    let best=Infinity,list=[]
-   for(const f of field){const t=f.runs[runIx].splits[i];if(t!==undefined){list.push(t);best=Math.min(best,t)}}
+   for(const f of field){const t=f.runs[runIx].splits[i]+(runIx?f.runs[0].time:0);if(Number.isFinite(t)){list.push(t);best=Math.min(best,t)}}
    return {best,list}
  }
  function events(){
@@ -10490,10 +10564,11 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      else if(e.type==='load'){thump(sport==='bob'?.9:.6);pop(callout,e.early?SP.load+' · early':SP.load,'good',800)}
      else if(e.type==='clock'){chime(1320,.09)}
      else if(e.type==='split'){
-       const name=SPLIT_NAME(e.i)
+       const name=SPLIT_NAME(e.i)+(runIx?' · Total':'')
        if(practice||!field.length){lastSplit=name+' · '+FMT(e.time);pop(splitBox,'<small>'+name+'</small><b>'+FMT(e.time)+'</b><span>'+Math.round(e.speed*3.6)+' km/h</span>','',2200);continue}
        const {best,list}=leaderAt(e.i)
-       const place=1+list.filter(t=>t<e.time).length,gap=e.time-best
+       const elapsed=e.time+(runIx?mine[0]:0)
+       const place=1+list.filter(t=>t<elapsed).length,gap=elapsed-best
        lastSplit=name+' · '+(place===1?'Leader':sign(gap)+' · P'+place)
        pop(splitBox,'<small>'+name+' · '+Math.round(e.speed*3.6)+' km/h</small><b>'+sign(gap)+'</b><span>'+(place===1?'Leader':'Place '+place)+'</span>',gap<=0?'ahead':'behind',2600)
      }
