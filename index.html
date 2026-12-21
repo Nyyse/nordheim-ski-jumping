@@ -9069,7 +9069,7 @@ Winter.register('bi','Biathlon',()=>{
 // curve, the g-load, the wall hits and the time all come out of the physics.
 const ICE=(()=>{
  // Sideways chatter on the ice, m/s² scale (see Run.step).
- const CHATTER=6
+ const CHATTER=7.8
  const {sin,cos,abs,hypot,exp,atan,acos,PI,sqrt,min,max,floor,sign}=Math
  const clamp=(v,l=0,h=1)=>v<l?l:v>h?h:v
  const smooth=t=>{t=clamp(t);return t*t*(3-2*t)}
@@ -9179,13 +9179,13 @@ const ICE=(()=>{
  // acceleration per m/s of speed at full input; lag is how fast the body or
  // the front axle responds.
  const SPORTS={
-   bob:{name:'Two-man bobsleigh',short:'Bobsleigh',m:390,cda:.215,mu:.0052,steer:.23,lag:.07,damp:2.3,scrub:.008,
+   bob:{name:'Two-man bobsleigh',short:'Bobsleigh',m:390,cda:.215,mu:.0052,steer:.242,lag:.105,damp:2.3,scrub:.011,
      push:55,load:'Load',crash:4.3,brake:3.2,start:'push',half:.34,
      vmax:12.6,stride:1.05,drag0:.0},
-   skel:{name:'Skeleton',short:'Skeleton',m:115,cda:.098,mu:.0058,steer:.12,lag:.2,damp:1.9,scrub:.006,
+   skel:{name:'Skeleton',short:'Skeleton',m:115,cda:.098,mu:.0058,steer:.15,lag:.225,damp:1.9,scrub:.0055,
      push:34,load:'Dive',crash:3.9,brake:1.8,start:'push',half:.19,
      vmax:11.4,stride:1.12},
-   luge:{name:'Luge singles',short:'Luge',m:118,cda:.066,mu:.0052,steer:.155,lag:.12,damp:2.1,scrub:.007,
+   luge:{name:'Luge singles',short:'Luge',m:118,cda:.066,mu:.0052,steer:.189,lag:.067,damp:2.1,scrub:.008,
      push:12,load:'Lie back',crash:3.9,brake:2.2,start:'paddle',half:.22,
      vmax:9.2,stride:1.0}
  }
@@ -9198,7 +9198,7 @@ const ICE=(()=>{
      Object.assign(this,{phase:'ready',t:0,s:0,u:0,du:0,v:0,input:0,steer:0,g:1,peak:1,topSpeed:0,
        loaded:false,loadT:0,events:[],splits:[],strides:0,lastStep:-1,lastSide:-1,stepAt:0,pulled:0,paddles:0,
        sticks:[{x:0,y:0},{x:0,y:0}],stickWas:[0,0],hits:0,crashed:false,finishT:0,runT:0,pushT:0,brakeOn:0,
-       drift:0,seed:1+Math.floor(Math.random()*2147483645)})
+       loadG:0,bank:0,edge:0,drive:0,drift:0,seed:1+Math.floor(Math.random()*2147483645)})
    }
    emit(e){if(!this.quiet){this.events.push(e);if(this.events.length>30)this.events.shift()}}
    go(){if(this.phase==='ready'){this.phase='push';this.t=0;this.emit({type:'go'})}}
@@ -9258,6 +9258,9 @@ const ICE=(()=>{
      let L=G*cosT*cos(c.phi)-this.v*this.v*keff*c.sg*sin(c.phi)+this.v*this.v*p.kv*cos(c.phi)
      L=max(L,.15*G)
      this.g=L/G
+     // Filter the force felt through the sled, keeping the raw g for timing and the peak.
+     this.loadG+=(clamp((this.g-1)/3.7)-this.loadG)*(1-exp(-dt/.085))
+     this.bank=c.sg*sin(c.phi)
      let a=G*sinT-sp.mu*L-RHO*sp.cda/(2*sp.m)*this.v*this.v
      if(this.phase==='push'){
        if(!this.loaded){
@@ -9276,8 +9279,15 @@ const ICE=(()=>{
        }
      }
      if(this.phase==='ride'){
-       this.steer+=(this.input-this.steer)*(1-exp(-dt/sp.lag))
+       // Front runners take a set, a shoulder press builds gradually, calf pressure releases fast.
+       const bob=this.sport==='bob',skel=this.sport==='skel',load=this.loadG
+       const lag=sp.lag*(bob?1+.6*load:skel?1-.2*load:1)
+       const command=clamp(this.input,-1,1)
+       this.steer+=(command-this.steer)*(1-exp(-dt/lag))
        const st=this.steer
+       const bite=bob?1-.18*load:skel?.86+.24*load+.22*abs(st):1+.18*load
+       this.drive+=(st*bite-this.drive)*(1-exp(-dt/(bob?.105:skel?.06:.018)))
+       this.edge=clamp(abs(this.drive)*(.7+.55*load)+abs(this.du)*.076+abs(st-this.drive)*.52)
        const au=-this.v*this.v*keff*cos(c.phi)-G*cosT*c.sg*sin(c.phi)
        // Runner chatter and the ice's own small waves: a wandering sideways
        // push that grows with speed. Left alone the sled drifts onto the
@@ -9287,10 +9297,17 @@ const ICE=(()=>{
          const n=this.seed/2147483647-.5
          this.drift+=(-this.drift/.45+n*sqrt(12/dt)*CHATTER*min(1,this.v/30))*dt
        }
-       this.du+=(au+sp.steer*this.v*st+this.drift-sp.damp*this.du)*dt
+       // A controlled countersteer sets the runners against the sideways skid.
+       // Holding the input after the skid stops sends the sled across the trough.
+       const catchEdge=clamp(-this.drive*this.du*.62)
+       this.du+=(au+sp.steer*this.v*this.drive+this.drift-sp.damp*(1+load*(bob?.07:skel?.03:.09)+.21*catchEdge)*this.du)*dt
        // Turned runners scrape (worse the harder you steer); the swing across
        // the section is damped by the ice, a little of it out of the speed.
-       a-=sp.scrub*st*st*this.v+.07*sp.damp*this.du*this.du/max(this.v,4)
+       a-=sp.scrub*(st**4+.22*(st-this.drive)**2)*(1+load*.8)*this.v+.074*(1-.56*catchEdge)*sp.damp*this.du*this.du/max(this.v,4)
+
+     }
+     if(this.phase!=='ride'){
+       this.steer*=exp(-dt*6);this.drive*=exp(-dt*6);this.edge*=exp(-dt*6)
      }
      if(this.phase==='finish'){
        // Outrun: the brakeman pulls the brake, sliders drag their feet.
@@ -9301,14 +9318,21 @@ const ICE=(()=>{
      this.v=max(this.phase==='finish'||this.phase==='crash'?0:.5,this.v+a*dt)
      if(this.phase!=='push'||this.loaded)this.u+=this.du*dt
      else this.u*=exp(-dt*4)
-     this.s+=this.v*dt/max(.3,1-p.k*c.y)
+     const advance=this.v*dt/max(.3,1-p.k*c.y)
+     this.s+=advance
+     // Use the actual rise of the running surface, including changes in wall
+     // radius. The flat-track grade is already accounted for above.
+     if(this.phase==='ride'&&(abs(this.u)>W||c.h>0)){
+       const rise=cross(this.u,sides(this.s)).h-c.h
+       this.v=sqrt(max(.25,this.v*this.v-2*G*rise))
+     }
      this.topSpeed=max(this.topSpeed,this.v)
      if(this.phase==='ride'){this.peak=max(this.peak,this.g);this.walls(w,c)}
      // The clock starts at the eye 15 m below the start block.
      if(this.clock0===undefined&&this.s>=START_EYE){this.clock0=this.t-(this.s-START_EYE)/max(this.v,.1);this.emit({type:'clock'})}
      // Timing eyes.
      while(this.splits.length<SPLITS.length&&this.s>=SPLITS[this.splits.length]){
-       const i=this.splits.length,at=this.t-(this.clock0??0)
+       const i=this.splits.length,at=this.t-(this.clock0??0)-dt*clamp((this.s-SPLITS[i])/max(advance,1e-6))
        this.splits.push(at);this.emit({type:'split',i,time:at,speed:this.v})
        if(i===SPLITS.length-1){this.phase=this.phase==='crash'?'crash':'finish';this.finishT=at;this.emit({type:'finish',time:at,speed:this.v})}
      }
@@ -9325,9 +9349,10 @@ const ICE=(()=>{
      if(abs(this.u)>limit&&out>0){
        const hit=out
        this.u=c.sg*limit;this.du=-c.sg*hit*(tall?.25:.38)
-       this.v*=1-.006-.012*min(4,hit)
+       const loss=this.v*(.006+.012*min(4,hit))
+       this.v-=loss
        this.hits++
-       this.emit({type:'wall',hard:hit,side:c.sg,s:Math.round(this.s),top:tall})
+       this.emit({type:'wall',loss,hard:hit,side:c.sg,s:Math.round(this.s),top:tall})
        // Over the lip: the bob tips over, a slider is thrown off the sled.
        if(tall&&hit>sp.crash){this.phase='crash';this.crashed=true;this.emit({type:'crash',s:Math.round(this.s)})}
      }
@@ -9350,7 +9375,8 @@ const ICE=(()=>{
    const limit=R>1.2?top-sp.half*.6:min(W+R*PI/2-sp.half*.3,top-sp.half*.6)
    const room=limit-abs(u),out=r.du*side,reach=out>0?room/out:9
    let st=0
-   if(reach<.6||room<.25)st=-side*min(1,(.6-min(reach,.6))*2+.3)*gain
+   const horizon=.57+sp.lag
+   if(reach<horizon||room<.25)st=-side*min(1,(horizon-min(reach,horizon))*1.7+.21)*gain
    r.input=clamp(st,-1,1)
  }
  // A whole run with the pilot, for rival pace and tests.
@@ -9407,6 +9433,13 @@ const TrackModel={"tex":{"ice":"data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIA
 // White concrete shells on a forested mountainside, sunshade roofs with lamps
 // over the curves, painted lines and lettering under the ice, a start house,
 // and a finish with stands and the outrun climbing to a stop.
+// Chase distance and eye height in metres. Roll is the share of the bank
+// to follow, independent of the field of view.
+const sledCameras={
+ bob: {back:4.16,eye:1.48,roll:.32,fov:73,aim:.54,follow:.73},
+ skel:{back:2.66,eye:.72,roll:.53,fov:79,aim:.28,follow:.84},
+ luge:{back:3.04,eye:.91,roll:.43,fov:76,aim:.32,follow:.8}
+}
 class IceTrack extends Piste{
  buildCourse(){
   const T=THREE
@@ -9674,11 +9707,12 @@ class IceTrack extends Piste{
    g.setAttribute('track',new T.Float32BufferAttribute(trk,4))
    g.setIndex(idx);g.computeVertexNormals()
    const ice=this.iceMat=new T.MeshPhongMaterial({color:0xffffff,specular:0x8a95a8,shininess:90})
-   const U={letters:{value:this.letters()},iceTex:{value:this.trackTexture('ice')},skyH:this.skyTone.horizon,skyZ:this.skyTone.zenith}
+   this.contactPatch=new T.Vector4(-100,0,1,1)
+   const U={patchIce:{value:this.contactPatch},letters:{value:this.letters()},iceTex:{value:this.trackTexture('ice')},skyH:this.skyTone.horizon,skyZ:this.skyTone.zenith}
    ice.onBeforeCompile=sh=>{
      Object.assign(sh.uniforms,U)
      sh.vertexShader='attribute vec4 track;varying vec4 vTrk;varying vec3 vW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTrk=track;vW=(modelMatrix*vec4(position,1.)).xyz;')
-     sh.fragmentShader='uniform sampler2D letters,iceTex;uniform vec3 skyH,skyZ;varying vec4 vTrk;varying vec3 vW;\n'
+     sh.fragmentShader='uniform vec4 patchIce;uniform sampler2D letters,iceTex;uniform vec3 skyH,skyZ;varying vec4 vTrk;varying vec3 vW;\n'
        +'float iceN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n'
        +sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
        {
@@ -9717,6 +9751,10 @@ class IceTrack extends Piste{
          outgoingLight=mix(outgoingLight,refl*1.05,fr*.45);
          // Snow-white ice: the channel bounces skylight into its own shade.
          outgoingLight+=diffuseColor.rgb*vec3(.2,.22,.25);
+         // The contact shadow wraps around the trough even at a vertical bank.
+         vec2 d=(vTrk.xy-patchIce.xy)/patchIce.zw;
+         float shadow=1.-smoothstep(.32,1.16,length(d));
+         outgoingLight*=1.-shadow*vec3(.53,.48,.38);
        }
        #include <opaque_fragment>`)
    }
@@ -9959,7 +9997,10 @@ class IceTrack extends Piste{
    const T=THREE,n=this.mobile?260:420
    this.shave={n,i:0,p:new Float32Array(n*3),v:new Float32Array(n*3),life:new Float32Array(n)}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(this.shave.p,3))
-   this.shavePts=new T.Points(g,new T.PointsMaterial({color:0xf4f9ff,size:.045,transparent:true,opacity:.85,depthWrite:false}))
+   this.shavePts=new T.Points(g,new T.PointsMaterial({color:0xf4f9ff,size:.025,map:this.halo,transparent:true,opacity:.8,depthWrite:false}))
+   this.shavePts.material.onBeforeCompile=shader=>{
+     shader.vertexShader=shader.vertexShader.replace('#include <logdepthbuf_vertex>','gl_PointSize=min(gl_PointSize,5.0);\n#include <logdepthbuf_vertex>')
+   }
    this.shavePts.frustumCulled=false;this.world.add(this.shavePts)
  }
  throwShavings(at,vel,count,spread=1){
@@ -9967,7 +10008,7 @@ class IceTrack extends Piste{
    for(let k=0;k<count;k++){
      const i=S.i=(S.i+1)%S.n
      S.p[3*i]=at.x+(Math.random()-.5)*.3;S.p[3*i+1]=at.y+.03;S.p[3*i+2]=at.z+(Math.random()-.5)*.3
-     S.v[3*i]=vel.x*(.4+.4*Math.random())+(Math.random()-.5)*spread;S.v[3*i+1]=Math.random()*spread*1.2;S.v[3*i+2]=vel.z*(.4+.4*Math.random())+(Math.random()-.5)*spread
+     S.v[3*i]=vel.x*(.4+.4*Math.random())+(Math.random()-.5)*spread;S.v[3*i+1]=vel.y*.55+Math.random()*spread*.8;S.v[3*i+2]=vel.z*(.4+.4*Math.random())+(Math.random()-.5)*spread
      S.life[i]=.35+Math.random()*.35
    }
  }
@@ -9997,12 +10038,12 @@ class IceTrack extends Piste{
    return {m,pos,fwd,n,side,phi:c.phi,sg:c.sg,p}
  }
  // Camera modes: 'tour' over the track, 'start' TV shot of the push,
- // 'chase' low behind the sled, 'finish' trackside at the line.
+ // 'chase' low behind the sled, 'finish' looking back at the braking sled.
  draw(r,dt,wall=dt,mode='chase'){
    this.adapt(wall);this.time+=wall
    const T=THREE,cam=this.camera,aspect=this.w/this.h
    const V=this.camV||(this.camV={pos:null,vel:new T.Vector3(),look:null,up:new T.Vector3(0,1,0),shake:0,mode:''})
-   if(V.mode!==mode){V.cut=true;V.mode=mode}
+   if(V.mode!==mode){V.cut=true;V.mode=mode;V.fov=null;V.up.set(0,1,0)}
    this.pullBars.visible=r?.sport==='luge'&&r.s<30
    let f=null
    if(r&&mode!=='tour'){
@@ -10018,63 +10059,90 @@ class IceTrack extends Piste{
      const ex=-Math.sin(p.h+.9),ez=Math.cos(p.h+.9)
      want=new T.Vector3(p.x+ex*34,p.y+22,p.z+ez*34);look=new T.Vector3(p.x,p.y+1,p.z);fov=48;k=2
    }else if(mode==='start'){
-     // A dolly beside the start ramp, keeping pace with the crew.
-     const p=ICE.place(Math.max(2,Math.min(r.s+2.5,64))),side=-1
-     want=new T.Vector3(p.x-Math.sin(p.h)*side*2.5,p.y+3.1,p.z+Math.cos(p.h)*side*2.5)
-     look=f.pos.clone().addScaledVector(f.fwd,.8).add(new T.Vector3(0,.55,0));fov=46;k=4
+     // A rail-mounted shot, travelling with the sled rather than lagging behind
+     // the sprint. Keep the lens below the gantry until the crew clears it.
+     const bob=r.sport==='bob',turn=ICE.smooth(r.s/Math.max(6,r.sp.push-6))
+     const angle=this.reduce.matches?2.76:r.sport==='luge'?.78+.38*turn:.66+2.27*turn
+     const span=bob?3.25:2.65
+     const height=(bob?2.67:2.25)+.24*Math.sin(turn*Math.PI)
+     want=f.pos.clone().addScaledVector(f.fwd,span*Math.cos(angle))
+       .addScaledVector(f.side,-Math.min(1.92,span*Math.sin(angle))).addScaledVector(f.n,height)
+     look=f.pos.clone().addScaledVector(f.fwd,bob?-.15:.1).addScaledVector(f.n,.54)
+     fov=(bob?50:44)+turn*6
    }else if(mode==='finish'){
-     const p=ICE.place(ICE.FINISH+6)
-     want=new T.Vector3(p.x-Math.sin(p.h)*9,p.y+4,p.z+Math.cos(p.h)*9)
-     look=f.pos.clone().add(new T.Vector3(0,.6,0));fov=Math.max(18,46-r.v*.6);k=3
+     // Look back down the channel during braking. The tall finish walls
+     // otherwise hide the athletes from a camera in the grandstand.
+     const bob=r.sport==='bob'
+     want=f.pos.clone().addScaledVector(f.fwd,(bob?4.4:3.2)+r.v*.063)
+       .addScaledVector(f.side,.63).addScaledVector(f.n,bob?1.65:1.28)
+     look=f.pos.clone().addScaledVector(f.n,bob?.62:.39)
+     fov=bob?39:36
    }else{
-     // Chase: behind and a little above, inside the channel, rolled a third
-     // of the way with the wall the sled is riding.
-     const back=(r.sport==='bob'?5.2:4.2)+r.v*.03
-     const sc=Math.max(0,r.s-back),uc=r.u*.62
-     const cf=this.sledFrame(sc,uc)
-     const roofOver=this.roofed(sc)?Math.max(ICE.sides(sc).lH,ICE.sides(sc).rH)+1.4:99
-     want=cf.pos.clone().addScaledVector(cf.n,1.15+(r.sport==='bob'?.35:0))
-     const fl=ICE.place(sc).y
-     want.y=Math.min(want.y,fl+roofOver)
-     const ahead=this.sledFrame(Math.min(ICE.LEN-1,r.s+7+r.v*.12),r.u*.8)
-     look=f.pos.clone().lerp(ahead.pos,.55).addScaledVector(f.n,.45)
-     up.lerp(cf.n,.35).normalize()
-     fov=58+Math.min(14,r.v*.32);k=9
+     // Work in channel coordinates. A spring on a world-space offset swings
+     // the lens through the inside wall when the course changes direction.
+     const rig=sledCameras[r.sport],reduced=this.reduce.matches
+     const speed=ICE.smooth((r.v-9)/30),load=r.loadG
+     const settle=ICE.smooth((r.t-r.loadT)/.85)*(r.loaded?1:0)
+     const back=rig.back+.65*(1-settle)+(reduced?0:.32*speed-.18*load)
+     const sc=Math.max(0,r.s-back),w=ICE.sides(sc)
+     const aimU=r.u*rig.follow
+     V.line=V.cut||V.line==null?aimU:V.line+(aimU-V.line)*(1-Math.exp(-wall*14))
+     const limit=V.line<0?w.lR:w.rR
+     const cf=this.sledFrame(sc,ICE.clamp(V.line,-ICE.W-limit*1.22,ICE.W+limit*1.22))
+     const compression=reduced?0:load*.115
+     const height=rig.eye+.54*(1-settle)-compression
+     want=cf.pos.clone().addScaledVector(cf.n,height).addScaledVector(cf.fwd,Math.min(0,r.s-back))
+     // Keep the sled in frame as it climbs out of the trough, and lead the
+     // tangent slightly so the next wall is readable before turn-in.
+     const lead=ICE.place(Math.min(ICE.LEN-1,r.s+4+r.v*.12))
+     const dir=new T.Vector3(Math.cos(lead.h),-lead.g,Math.sin(lead.h)).normalize()
+     look=f.pos.clone().addScaledVector(dir,1.15+speed*.9)
+       .addScaledVector(f.n,rig.aim+.27+.18*(1-settle)+.08*load)
+     const roll=rig.roll*(reduced?.35:1)
+     up.lerp(f.n,roll).normalize()
+     fov=reduced?65:56+(rig.fov-56)*speed+load*1.5
    }
-   if(!V.pos||V.cut||V.pos.distanceTo(want)>25){V.pos=want.clone();V.vel.set(0,0,0);V.look=look.clone();V.cut=false;V.off=null}
+   if(!V.pos||V.cut||V.pos.distanceTo(want)>25){V.pos=want.clone();V.vel.set(0,0,0);V.look=look.clone();V.cut=false}
    const step=Math.min(wall,.05)
-   if(mode==='chase'){
-     const off=want.clone().sub(f.pos)
-     V.off=V.off?V.off.lerp(off,1-Math.exp(-wall*k)):off
-     V.pos.copy(f.pos).add(V.off)
+   if(mode!=='tour'){
+     V.pos.copy(want)
      V.look.copy(look)
    }else{
-     V.off=null
      for(const ax of ['x','y','z']){const e=want[ax]-V.pos[ax];V.vel[ax]+=(k*k*e-2*k*V.vel[ax])*step;V.pos[ax]+=V.vel[ax]*step}
    }
-   if(mode!=='chase')V.look.lerp(look,1-Math.exp(-wall*5))
-   V.up.lerp(up,1-Math.exp(-wall*4)).normalize()
+   if(mode==='tour')V.look.lerp(look,1-Math.exp(-wall*5))
+   V.up.lerp(up,1-Math.exp(-wall*(mode==='chase'?7:4))).normalize()
    const pos=V.pos.clone()
    // Runners on ice: a fine buzz that rises with speed and load, a jolt on
    // each wall hit. Kept small so it reads as speed, not as shaking.
+   V.shake*=Math.exp(-wall*7)
    if(mode==='chase'&&!this.reduce.matches){
-     V.shake*=Math.exp(-wall*7)
-     const buzz=.0025*Math.min(1,r.v/30)*(1+.3*Math.max(0,r.g-1))+.05*V.shake
+     const buzz=.0014*Math.min(1,r.v/30)*(1+.7*r.loadG)+.022*V.shake
      pos.x+=buzz*Math.sin(this.time*61);pos.y+=buzz*Math.sin(this.time*47+1);pos.z+=buzz*Math.sin(this.time*53+2)
    }
    cam.position.copy(pos);cam.up.copy(V.up);cam.aspect=aspect
-   cam.fov=V.fov=(V.fov||fov)+(fov-(V.fov||fov))*(1-Math.exp(-wall*4));cam.updateProjectionMatrix();cam.lookAt(V.look)
+   cam.fov=V.fov=V.fov==null?fov:V.fov+(fov-V.fov)*(1-Math.exp(-wall*6));cam.updateProjectionMatrix();cam.lookAt(V.look)
    Trail.prototype.cheering.call(this,r)
    for(const {s,sign} of this.courseSigns)sign.visible=!r||s>r.s-10&&s<r.s+115
+   if(f)this.contactPatch.set(r.s,r.u,r.sport==='bob'?1.65:1.06,r.sp.half+.15)
+   else this.contactPatch.x=-100
    // Speed streaks.
    const rush=mode==='chase'&&!this.reduce.matches?Jump.ease((r.v-18)/20):0
    this.rush.visible=rush>.03
-   if(this.rush.visible){this.flow.strength.value=rush*.42;this.flow.travel.value=r.s;this.flow.aspect.value=aspect;this.flow.focus.value.set(0,.05)}
+   if(this.rush.visible){this.flow.strength.value=rush*(.48+.08*r.loadG);this.flow.travel.value=r.s;this.flow.aspect.value=aspect;this.flow.focus.value.set(0,.05)}
    // Shavings from the runners: in the curves (load) and on wall hits.
    if(f&&r.phase==='ride'){
-     const load=Math.max(0,r.g-1.6),steer=Math.abs(r.steer)
-     const n=Math.floor((load*1.2+steer*2)*(r.v/30)*wall*60)
-     if(n>0)this.throwShavings(f.pos.clone().addScaledVector(f.fwd,-.8),f.fwd.clone().multiplyScalar(r.v*.25),Math.min(6,n),.8)
+     const rate=(r.loadG*100+r.edge*150+V.shake*360)*Math.min(1,r.v/28)
+     this.chips=(this.chips||0)+rate*Math.min(wall,.05)
+     const n=Math.floor(this.chips);this.chips-=n
+     for(let i=0;i<n;i++){
+       const side=Math.random()<.5?-1:1
+       const at=f.pos.clone().addScaledVector(f.fwd,r.sport==='bob'?-1.04:-.55)
+         .addScaledVector(f.side,side*r.sp.half).addScaledVector(f.n,.04)
+       const v=f.fwd.clone().multiplyScalar(r.v*.26).addScaledVector(f.n,1+r.edge*2)
+         .addScaledVector(f.side,side*1.4)
+       this.throwShavings(at,v,1,.55)
+     }
    }
    this.tickShavings(wall)
    SnowKit.uniforms.skTime.value=performance.now()/1000
@@ -10181,7 +10249,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
       const dive=r.loaded?ease((r.t-r.loadT)/.42):0,st=r.steer||0
       // Prone: chest on the saddle, shoulders at the front edge, toes back.
       const lift=r.phase==='stopped'?ease(c.after/1.2):0
-      const prone={hip:new V(-.06,.25,0),shoulder:new V(.47,.27+.05*lift,.035*st),head:new V(.69,.32+.12*lift,.02*st),pitch:-Math.PI/2+.62+.3*lift,roll:-.08*st,
+      const prone={hip:new V(-.06,.25,0),shoulder:new V(.47,.27+.05*lift-.018*r.loadG,.059*st),head:new V(.69,.32+.12*lift-.035*r.loadG,.048*st),pitch:-Math.PI/2+.62+.3*lift,roll:-.08*st,
         legs:[-1,1].map(s=>({ankle:new V(-.95,.17-(s*st>0?.06*Math.abs(st):0),s*.12),toe:new V(-.75,-.66,0),up:new V(-.66,.75,0),pole:new V(0,-1,s*.2)})),
         arms:[-1,1].map(s=>({hand:new V(-.2,.15,s*.22),pole:new V(0,-.35,0),grip:new V(1,0,0)}))}
       if(dive>=1||ride){apply(rig,prone);return}
@@ -10202,8 +10270,8 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
       const sitUp=r.phase==='stopped'?ease(c.after/1.4):0
       // Lying back: shoulders over the end of the pod, head lifted just
       // enough to see past the toes. Calves against the curved runners.
-      const lie={hip:new V(-.02,.27,.02*st),shoulder:new V(-.56,.23,-.04*st),head:new V(-.75,.3,-.04*st),pitch:Math.PI/2-.55,roll:.06*st,
-        legs:[-1,1].map(s=>({ankle:new V(.9,.31+(s*st<0?.025*Math.abs(st):0),s*.11),toe:new V(.85,.52,0),up:new V(-.52,.85,0),pole:new V(0,1,s*.1)})),
+      const lie={hip:new V(-.02,.27,.02*st),shoulder:new V(-.56,.23-.012*r.loadG,-.058*st),head:new V(-.75,.3-.022*r.loadG,-.043*st),pitch:Math.PI/2-.55,roll:.06*st,
+        legs:[-1,1].map(s=>({ankle:new V(.9,.31+(s*st<0?.025*Math.abs(st):0),s*.11+.028*st),toe:new V(.85,.52,0),up:new V(-.52,.85,0),pole:new V(0,1,s*.1)})),
         arms:[-1,1].map(s=>({hand:new V(.12,.2,s*.25),pole:new V(-.3,-1,0)}))}
       // Sitting: hands on the start handles, rocking; then paddling.
       // Rocking back on the handles follows the sticks pulled back.
@@ -10237,7 +10305,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
       // Seated: the pilot's legs run forward under the cowl, hands on the
       // steering rings; the brakeman folds down with his head behind the
       // pilot's back.
-      const pSit={hip:new V(.02,.27,0),shoulder:new V(.2,.8,0),head:new V(.28,1.0,0),pitch:-.1,
+      const pSit={hip:new V(.02,.27,0),shoulder:new V(.2,.8-.025*r.loadG,.025*st),head:new V(.28,1-.042*r.loadG,.052*st),pitch:-.1,
         legs:[-1,1].map(s=>({ankle:new V(.98,.2,s*.13),toe:new V(1,.1,0),pole:new V(.3,1,s*.2)})),
         arms:[-1,1].map(s=>({hand:new V(.47-(s*st<0?.06*Math.abs(st):0),.46,s*.11),pole:new V(-.4,-.4,s*.6),grip:new V(0,1,0)}))}
       const bSit={hip:new V(-.78,.24,0),shoulder:lerpV(new V(-.32,.5,0),new V(-.68,.8,0),fin),head:lerpV(new V(-.16,.48,0),new V(-.6,1.0,0),fin),pitch:-.9+.8*fin,
@@ -10320,6 +10388,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
 .ice-g{left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);display:flex;gap:1.6em;background:#071e39b8;border-radius:14px;padding:.3em 1.1em;align-items:baseline}
 .ice-g b{font:400 clamp(22px,4.2vh,38px) Race,Impact,sans-serif}.ice-g em{font:700 12px Barlow,Arial,sans-serif;opacity:.75;margin-left:.25em;font-style:normal}
 .ice-g .hot{color:#ffd23f}
+.ice-g::after{content:"";position:absolute;bottom:0;left:9%;width:82%;height:3px;border-radius:3px;background:var(--force-color,#78dcff);transform:scaleX(var(--force,0));transform-origin:center}
 @media(max-height:460px){
  #game:is([data-sport=bob],[data-sport=skel],[data-sport=luge]) .split{top:calc(env(safe-area-inset-top) + 88px)}
  .ice-map{width:min(16vw,31vh)}
@@ -10345,7 +10414,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
  const save=()=>{try{localStorage.setItem(store,JSON.stringify(prefs))}catch{}}
  const audio=new AlpineSound(prefs)
  let r=new ICE.Run(sport),paused=false,portrait=false,modal='',field=[],runIx=0,mine=[],practice=false
- let lastSplit='',shown=null,after=0,hiss=null,rumble=null,crowd=null,stepSide=1,waitT=0
+ let lastSplit='',shown=null,after=0,steel=null,rumble=null,glide=null,crowd=null,stepSide=1,waitT=0
  const text=(id,value)=>{const n=$(id);if(n&&n.textContent!==String(value))n.textContent=value}
  const riding=()=>['ready','push','ride','finish','crash','stopped'].includes(r.phase)
  const active=()=>riding()&&!paused&&!portrait
@@ -10424,9 +10493,9 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    skel:'<p>Skeleton, head first, 115 kg with the athlete. <b>Start:</b> a bent-over sprint pushing the sled. Swing the two sticks forward and back, one after the other, about four steps a second, then tap <b>Dive</b> (or Enter) to land on the sled before 34 m.</p>',
    luge:'<p>Luge, feet first, the fastest position on the track. <b>Start:</b> pull both sticks back to rock on the start handles, then push them forward to pull off (Space). Swing them again to paddle the ice with the spiked gloves, then tap <b>Lie back</b> (or Enter) before 12 m.</p>',
  }[sport]
- const STEER={bob:'the pilot steers with the rings and ropes on the front axle',skel:'you steer with a shoulder and a knee pressed onto the ice: slow to answer',luge:'you steer with calf pressure on the runners and a shoulder'}[sport]
+ const STEER={bob:'guide the front axle early and release before the exit',skel:'hold gentle shoulder pressure and give the sled time to respond',luge:'tap lightly with your calves and centre the runners quickly'}[sport]
  function brief(){
-   show('brief',LABEL,HOW+'<p><b>The run:</b> 1.67 km, 16 curves, a 360° spiral and speeds near 135 km/h. Steer the sticks sideways (A/D, ←/→): '+STEER+'. Let the walls carry you: each curve has a line the sled finds by itself. Steering scrubs the runners and costs time; too much and you bounce off the walls or ride over the lip.</p><p>Two runs, times added, against 24 sliders. Keyboard: W/S and ↑/↓ swing the arms, Space steps or pulls, Enter loads.</p>',
+   show('brief',LABEL,HOW+'<p><b>The run:</b> '+(ICE.FINISH/1000).toFixed(2)+' km, 16 curves and a 360° spiral. Steer the sticks sideways (A/D, ←/→): '+STEER+'. Let the walls carry you: each curve has a line the sled finds by itself. Steering scrubs the runners and costs time; too much and you bounce off the walls or ride over the lip.</p><p>Two runs, times added, against 24 sliders. Keyboard: W/S and ↑/↓ swing the arms, Space steps or pulls, Enter loads.</p>',
      [['training','Training run'],['race','Race']])
  }
  function start(train,index=0){
@@ -10435,11 +10504,10 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    if(index===0){mine=[];field=train?[]:ICE.field(sport)}
    r=new ICE.Run(sport);r.player=true
    game.dataset.phase='racing';game.classList.remove('ice-ride');shown=null;clear();hide();lastSplit='';after=0;waitT=0
-   for(const el of [callout,splitBox,toast]){clearTimeout(el.timer);el.classList.remove('show')}
+   for(const el of [callout,splitBox,toast]){clearTimeout(el.timer);el.classList.remove('show');el.replaceChildren()}
    view.camV=null;stepSide=1
    text('iceRun',train?'T':String(index+1))
    pop(toast,(train?'Training':'Run '+(index+1))+' · track clear','',2000)
-   chime(880,.18)
    document.activeElement?.blur()
  }
  function pause(){
@@ -10544,7 +10612,8 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    else if(r.phase==='ride'){
      // The stronger stick steers; a soft curve near the centre for finesse.
      const a=r.sticks[0].x,b=r.sticks[1].x,x=Math.abs(a)>Math.abs(b)?a:b
-     r.input=Math.sign(x)*Math.abs(x)**1.4
+     const amount=ICE.clamp((Math.abs(x)-.045)/.955)
+     r.input=Math.sign(x)*amount**(sport==='bob'?1.35:sport==='skel'?1.1:1.65)
    }else r.input=0
    r.step(dt)
  }
@@ -10562,7 +10631,6 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      else if(e.type==='paddle'){scrape(.35)}
      else if(e.type==='pull'){scrape(.6);pop(callout,e.power>.8?'Strong pull':'Pull','good',800)}
      else if(e.type==='load'){thump(sport==='bob'?.9:.6);pop(callout,e.early?SP.load+' · early':SP.load,'good',800)}
-     else if(e.type==='clock'){chime(1320,.09)}
      else if(e.type==='split'){
        const name=SPLIT_NAME(e.i)+(runIx?' · Total':'')
        if(practice||!field.length){lastSplit=name+' · '+FMT(e.time);pop(splitBox,'<small>'+name+'</small><b>'+FMT(e.time)+'</b><span>'+Math.round(e.speed*3.6)+' km/h</span>','',2200);continue}
@@ -10574,10 +10642,10 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      }
      else if(e.type==='wall'){
        bang(Math.min(1,e.hard/2));view.hit(Math.min(1,e.hard/1.6))
-       if(e.hard>1.1)pop(callout,'Wall','bad',700)
+       if(e.hard>1.1)pop(callout,'Wall · −'+(e.loss*3.6).toFixed(1)+' km/h','bad',850)
      }
      else if(e.type==='crash'){bang(1);view.hit(1);pop(callout,sport==='bob'?'Over the lip!':'Thrown off!','bad',2000)}
-     else if(e.type==='finish'){cheer(1);pop(toast,FMT(e.time),'',2600)}
+     else if(e.type==='finish'&&!r.crashed){cheer(1);pop(toast,FMT(e.time),'',2600)}
    }
  }
  function hud(){
@@ -10586,6 +10654,8 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    text('iceTime',FMT(r.time()))
    text('iceSub',practice?'Training'+(lastSplit?' · '+lastSplit:''):lastSplit||(runIx?'Run 2 · total counts':'Run 1 of 2'))
    text('iceSpd',Math.round(r.v*3.6))
+   gauge.style.setProperty('--force',r.loadG.toFixed(3))
+   gauge.style.setProperty('--force-color',r.loadG>.75?'#ffd23f':'#78dcff')
    text('iceG',r.g.toFixed(1));$('iceG').classList.toggle('hot',r.g>4)
    const push=r.phase==='push'&&!r.loaded
    loadBtn.hidden=!(push&&(sport!=='luge'||r.pulled))
@@ -10598,7 +10668,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      text('action',sport==='luge'&&!r.pulled?'Pull':Math.round(left)+' m');$('action').style.color=left<12?'#ffd23f':'white'
      text('hint',sport==='luge'?(r.pulled?'Paddle · then '+SP.load:'Rock back, then pull'):'Sprint · '+SP.load+' before the line')
    }else if(r.phase==='ride'||r.phase==='push'){
-     text('action','');text('hint',r.t-r.pushT<3?'Steer lightly · let the walls carry you':'')
+     text('action','');text('hint',r.t-r.pushT<3?{bob:'Guide early · unwind the ropes',skel:'Lean gently · hold the line',luge:'Quick calf pressure · release'}[sport]:'')
    }else if(r.phase==='crash'){text('action','Crash');text('hint','')}
    else{text('action','');text('hint','')}
    stickL.textContent=push||r.phase==='ready'?(sport==='luge'?'Left hand':'Left arm'):'Steer'
@@ -10626,13 +10696,47 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    n.buffer=noiseBuf(c,len,decay);f.type=type;f.frequency.value=hz;f.Q.value=q;g.gain.value=gain
    n.connect(f).connect(g).connect(audio.master);n.start(at)
  }
- function ring(c,at,hz,gain,decay,type='sine'){
-   const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+.004);g.gain.exponentialRampToValueAtTime(.0001,at+decay)
-   o.connect(g).connect(audio.master);o.start(at);o.stop(at+decay+.05)
- }
  const ok=()=>audio.ctx&&!prefs.muted
- function chime(hz,len){if(!ok())return;ring(audio.ctx,audio.ctx.currentTime,hz,.22,len+.15,'triangle')}
+ // Texture the runner noise with irregular ridges in the ice. Two independent
+ // tracks pan across the listener as the outer runner takes the load.
+ const mix={
+   bob:{body:.31,base:145,blade:1350,grain:.15,wind:.095},
+   skel:{body:.17,base:275,blade:2570,grain:.24,wind:.18},
+   luge:{body:.14,base:215,blade:3280,grain:.175,wind:.135}
+ }[sport]
+ function runners(c){
+   return [-1,1].map(side=>{
+     const src=c.createBufferSource(),buffer=noiseBuf(c,3.5+side*.34,0)
+     const data=buffer.getChannelData(0)
+     let scratch=0,rough=0
+     for(let i=0;i<data.length;i++){
+       if(Math.random()<95/c.sampleRate)scratch=.3+Math.random()*.95
+       scratch*=1-420/c.sampleRate
+       rough+=(Math.random()-.5-rough)*.0008
+       data[i]*=.35+scratch+rough*4
+     }
+     src.buffer=buffer;src.loop=true
+     const band=c.createBiquadFilter(),level=c.createGain()
+     band.type='bandpass';band.frequency.value=mix.blade;band.Q.value=1.25;level.gain.value=0
+     const pan=c.createStereoPanner?.()
+     src.connect(band).connect(level)
+     if(pan){pan.pan.value=side*.52;level.connect(pan).connect(audio.master)}
+     else level.connect(audio.master)
+     // One short, filtered reflection from the covered sections.
+     const delay=c.createDelay(.1),echo=c.createGain(),low=c.createBiquadFilter()
+     delay.delayTime.value=.032+side*.007;low.frequency.value=2400;echo.gain.value=0
+     level.connect(delay).connect(low).connect(echo).connect(audio.master)
+     src.start()
+     return (v,load,edge,bias,roof)=>{
+       const t=c.currentTime
+       const amp=mix.grain*Math.sqrt(v)*(.64+.8*load+1.35*edge)*(1+side*bias*.45)
+       level.gain.setTargetAtTime(amp,t,.035)
+       echo.gain.setTargetAtTime(roof?.43:.04,t,.11)
+       src.playbackRate.setTargetAtTime(.43+v*.93,t,.07)
+       band.frequency.setTargetAtTime(mix.blade*(.62+.58*v+.24*edge+.12*load),t,.05)
+     }
+   })
+ }
  // Spikes biting the ice: a sharp tick and a low footfall.
  function footstep(side){if(!ok())return;const c=audio.ctx,t=c.currentTime;burst(c,t,.03,.004,'highpass',3600,.35);burst(c,t,.09,.02,'lowpass',320,.5)}
  function scrape(v){if(!ok())return;const c=audio.ctx,t=c.currentTime;burst(c,t,.18,.06,'bandpass',2400,.28*v,1.4);burst(c,t,.12,.03,'lowpass',400,.3*v)}
@@ -10646,29 +10750,42 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    const st=audio.samples.stadium;if(!st||!ok())return
    audio.voice(st,.78+Math.random()*.2,2.6,.96+Math.random()*.08,.6*v,4600,(Math.random()-.5)*.4)
  }
- function silence(){hiss?.set(0,3000,1,.2);rumble?.set(0,200,1,.2);crowd?.set(0,1500,1,.3);audio.wind?.set(0,450,.89);audio.air?.set(0,800,.86)}
+ function silence(){
+   if(audio.ctx)audio.master.gain.setTargetAtTime(0,audio.ctx.currentTime,.025)
+ }
  function sound(dt){
    if(!ok())return
-   const c=audio.ctx
-   audio.master.gain.setTargetAtTime(prefs.volume/100,c.currentTime,.05)
-   if(!hiss){hiss=audio.voice(noiseBuf(c,3,0),0,0,1,0,6000,0,true);rumble=audio.voice(brown(c,4),0,0,1,0,260,0,true)}
-   const on=active()&&r.phase!=='ready'&&r.phase!=='menu'
-   const v=on?r.v:0,k=Math.min(1,v/38)
-   // Steel on ice: a hiss that brightens with speed, louder in the
-   // high-g curves; the channel rumbles underneath and steering scrapes.
-   hiss.set(on?.05+.16*k+.05*Math.max(0,r.g-1.5)+.12*Math.abs(r.steer)*k:0,2500+5000*k+1500*Math.abs(r.steer),.8+.4*k,.08)
-   rumble.set(on?.18*k+.1*Math.max(0,r.g-2):0,140+240*k,.7+.5*k,.1)
-   const roof=on&&view.roofed?.(r.s)?1.25:1
-   audio.wind.set(on?(.01+.07*k*k)*roof:0,400+1300*k,.89);audio.air.set(on?.09*k*k:0,800+2200*k,.86,.05)
+   const c=audio.ctx,t=c.currentTime
+   if(paused||portrait){silence();return}
+   audio.master.gain.setTargetAtTime(prefs.volume/100,t,.05)
+   if(!steel){
+     steel=runners(c)
+     rumble=audio.voice(brown(c,4),0,0,1,0,mix.base,0,true)
+   }
+   if(!glide&&audio.samples.ski)glide=audio.voice(audio.samples.ski,Math.random()*12,0,1,0,3000,0,true)
+   const on=active()&&r.phase!=='ready'
+   const k=on?Math.min(1,r.v/39):0,load=r.loadG
+   const roof=on&&view.roofed(r.s)
+   const edge=Math.min(1,r.edge+(r.phase==='finish'||r.phase==='crash'?.8:0))
+   const bias=ICE.clamp(r.bank*load+r.drive*.42,-1,1)
+   for(const set of steel)set(k,load,edge,bias,roof)
+   glide?.set(k*(.135+.16*edge+.075*load),1600+2200*k+800*edge,.78+.58*k,.065)
+   glide?.pan(bias*.4)
+   rumble.set(mix.body*k*(.7+.95*load+.22*edge)*(roof?1.18:1),mix.base*(.7+k+.38*load),.55+.8*k,.07)
+   rumble.pan(bias*.25)
+   audio.wind.set(mix.wind*k*k*(roof?.7:1),440+1250*k,.74+.26*k)
+   audio.air.set(.115*k*k,800+2400*k,.72+.41*k,.055)
    // Fans at the start and the finish, and in the big curves.
    if(!crowd&&audio.samples.stadium)crowd=audio.voice(audio.samples.stadium,17,0,1,0,2400,0,true)
-   const near=r.phase==='menu'?.15:Math.max(Math.max(0,1-r.s/70),Math.max(0,1-Math.abs(r.s-ICE.FINISH)/140))
+   const curve=ICE.curveAt(r.s)
+   const fans=curve&&[3,8,10,13,14].includes(curve.n)?.35:0
+   const near=r.phase==='menu'?.15:Math.max(fans,1-r.s/70,1-Math.abs(r.s-ICE.FINISH)/140)
    crowd?.set(.3*near,1600+1600*near,1,.25)
  }
  function camera(){
    if(r.phase==='menu')return 'tour'
    if(r.phase==='ready'||(r.phase==='push'&&!r.loaded&&r.s<SP.push-6))return 'start'
-   if(r.phase==='finish'||r.phase==='stopped')return after>1.4?'finish':'chase'
+   if(!r.crashed&&(r.phase==='finish'||r.phase==='stopped'))return after>1.4?'finish':'chase'
    return 'chase'
  }
  function frame(now){

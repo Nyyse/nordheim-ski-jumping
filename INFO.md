@@ -2,6 +2,16 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Sliding events · Cornering, cameras and runner sound
+
+- Bobsleigh needs an early pull on the steering ropes. The front axle takes longer to respond under load. Skeleton builds steering from sustained pressure, and luge reacts quickly to short calf inputs. The touch controls have a small central dead zone.
+- Climbing the bank trades speed for height. Descending returns that energy, with losses for sliding sideways, steering and contact. A timed correction reduces sideways losses. Hard impacts show the speed lost in km/h. Timing interpolates each split within the physics step.
+- The chase cameras follow the channel, leading the next bend. Bob has the highest view and least roll. Skeleton rides close to the surface. Luge sits between them. Camera height, athlete poses and the bar under the speed gauge respond to corner load. Reduced motion limits roll and disables speed zoom, streaks and impact shake.
+- The sprint camera follows the push, with a shorter sweep for luge. The finish camera looks back at the braking sled. A contact shadow follows the ice surface. Shavings come from both runners.
+- Sound uses two independent synthesised runner tracks, a filtered reflection under roofs, low chassis vibration and the existing recorded ski glide. Speed, edge pressure and banking affect the mix. Bob emphasises chassis rumble, skeleton wind and close contact, luge higher-frequency steel. Removed the electronic gate and timing tones.
+- Reference runs with 96% push now take 63.44 s for bob, 68.20 s for skeleton and 65.98 s for luge. Existing best times are retained. Run node slide-test.cjs for steering, skid recovery, course and timing tests.
+- Chrome checks at 844 × 390 covered two heats per sport, camera framing, sampled lines of sight and audio levels on the straight, in the spiral and muted. Check control sensitivity and audio balance on physical phones next.
+
 ## Sliding events · Track signs, starts and combined timing
 
 - The map previews upcoming bends with direction and distance, marks the splits and counts down to the finish. Numbered signs mark all 16 turns. Start and finish banners, timber window trim and moving fans add detail to the venue.
