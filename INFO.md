@@ -2,6 +2,19 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Two-man bobsleigh and spiral bridge
+
+- The new Blender bob has an open cockpit, four curved steel runners, a separate frame, retractable push handles and a red, white and navy No. 07 livery. The pilot and brakeman wear matching suits with distinct helmets. The pilot pushes with the inside hand, and the crew loads in sequence before tucking behind the cockpit rim.
+- Three concrete supports crossed the lower ice around 1,061–1,078 m. The bridge builder now checks the full pier height and footing against the lower track, moves the piers outward and extends the crossheads. The racing line stays the same for all three sliding events.
+- The release tests now sample exported concrete edges along the course. The previous export fails at 1,061 m. The replacement passes. Two automated heats each of bobsleigh, skeleton and luge finished in Chrome at a phone-sized viewport. Next, check launch timing and frame rate on physical phones.
+
+### Model workflow
+
+Use Blender for new and revised game models, including skis, sleds, characters, equipment and major venue structures. Keep the editable .blend files with the local source. GitHub Pages serves the exported models in the game bundle. The game handles animation and physics.
+
+- Edit art/bob.blend, then run `blender -b art/bob.blend --python-exit-code 1 -P art/export_bob.py`. Repeat after a legacy export_slider.py run to restore the bob assets. Use art/bob_build.py only to regenerate the scene from scratch, as it overwrites the editable file.
+- The bridge geometry lives in art/track_build.py. Run art/refit_bridge.py in background Blender to replace the concrete in art/track.blend and refresh track-model.js. Run `node ice-clearance.cjs` to test it independently.
+
 ## Sliding events · Cornering, cameras and runner sound
 
 - Bobsleigh needs an early pull on the steering ropes. The front axle takes longer to respond under load. Skeleton builds steering from sustained pressure, and luge reacts quickly to short calf inputs. The touch controls have a small central dead zone.
