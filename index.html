@@ -614,6 +614,34 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  #game[data-sport=bi] .tv-sub{max-width:32vw;font-size:12px}
 }
 
+.coins{display:inline-flex;align-items:center;gap:.35em;font:700 1em Barlow,Arial,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.coins i{display:inline-grid;place-items:center;width:1.35em;height:1.35em;border-radius:50%;background:#ffd34a;color:#b2670a;box-shadow:0 2px #b9750c,inset 0 0 0 2px #ffe987;font:normal 800 .85em Arial}
+.payout{display:flex;justify-content:center;align-items:center;gap:.4em;color:#ffd44d;font-weight:700;margin:.35em auto}
+.payout>span:nth-child(2){color:#cadbf0;font-size:.84em;margin-left:1em}
+.shop{width:min(570px,96vw);padding:clamp(12px,2.3vh,22px);max-height:96dvh;overscroll-behavior:contain}
+.shop .shop-head{display:flex;gap:13px;align-items:center}
+.shop h2{flex:1;margin:0}
+.shop .slots{display:flex;gap:5px;margin:10px 0}
+.shop .slots button{flex:1;background:#e0eafa;color:#184475;display:block;padding:.42em;border-radius:11px;font-size:15px}
+.shop .slots button[aria-pressed=true]{background:#0b305f;color:white}
+.shop .slots small{font-size:10px;letter-spacing:.05em}
+.shop .slots small:before{content:"";display:inline-block;background:var(--tone);margin-right:5px;width:8px;height:8px;border-radius:50%}
+.shop .items{display:grid;gap:5px}
+.shop .item{display:grid;grid-template-columns:32px 1fr 1.7fr auto;width:100%;padding:.5em .7em;text-align:left;background:white;border:1px solid #c4d6ea;border-radius:11px;color:#21426b;min-height:43px;font-size:14px}
+.shop .item>i{display:grid;place-items:center;background:var(--tone);color:#0f2440;border-radius:5px;transform:skew(-9deg);height:26px;font-style:normal;font-weight:800}
+.shop .item b{font-size:16px}
+.shop .item strong{font:700 15px Barlow,Arial,sans-serif;color:inherit}
+.shop .item[aria-pressed=true]{background:#e2efff;border-color:#2173dc;opacity:1}
+.shop .item:disabled[aria-pressed=false]{opacity:.69}
+.shop .item:enabled:hover,.shop .item:focus-visible{background:#fff4c6}
+.shop p{margin:9px 0 0;font-size:13px;line-height:1.2;text-align:center}
+@media(max-height:450px){
+ .shop .slots{margin:5px 0}.shop .slots button{padding:.25em}
+ .shop .items{gap:3px}.shop .item{min-height:34px;padding:3px 9px}
+ .shop h2{font-size:23px}.shop .exit{width:30px;height:30px}
+}
+@media(max-width:500px){.shop .item{grid-template-columns:24px 1fr auto;font-size:12px}.shop .item>span{grid-column:2}.shop .item strong{grid-column:3;grid-row:1/3}.shop .item>i{grid-row:1/3}.shop .item b{font-size:14px}.shop .slots button{font-size:12px}}
+
 </style>
   
   
@@ -1465,7 +1493,7 @@ const Jump = (() => {
           this.extension=ease(age/.30);
           if(age>=.30&&!this.detached){
             this.detached=true;
-            this.rebound=4.35*(.31+.69*this.tuckSum/Math.max(dt,this.tuckTime));
+            this.rebound=4.35*(this.kit?.push||1)*(.31+.69*this.tuckSum/Math.max(dt,this.tuckTime));
           }
           if(this.detached&&!this.recontact){
             this.hop+=this.rebound*dt;
@@ -3421,6 +3449,35 @@ class AlpineSound {
     s.start(t,offset);if(duration)s.stop(t+duration+.02);
     return v;
   }
+  // Reuse one random bed for short, non-tonal contacts. Each layer takes
+  // a different cut with a fast attack and an exponentially dying resonance.
+  knock(hz,volume,seconds,side=0,delay=0,q=1.1){
+    if(!this.ctx||this.config.muted||volume<=0||document.hidden)return
+    const c=this.ctx,t=c.currentTime+delay
+    if(!this.dust){
+      this.dust=c.createBuffer(1,c.sampleRate,c.sampleRate)
+      const a=this.dust.getChannelData(0)
+      for(let i=0;i<a.length;i++)a[i]=2*Math.random()-1
+    }
+    const s=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain()
+    s.buffer=this.dust
+    filter.type='bandpass';filter.Q.value=q
+    const f=hz*(.91+.18*Math.random())
+    filter.frequency.setValueAtTime(f,t);filter.frequency.exponentialRampToValueAtTime(f*.62,t+seconds)
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(volume,t+.002)
+    g.gain.exponentialRampToValueAtTime(.0001,t+seconds)
+    s.connect(filter).connect(g)
+    const p=c.createStereoPanner?.()
+    if(p){p.pan.value=Math.max(-1,Math.min(1,side));g.connect(p).connect(this.master)}
+    else g.connect(this.master)
+    s.onended=()=>{s.disconnect();filter.disconnect();g.disconnect();p?.disconnect()}
+    s.start(t,Math.random()*.5,seconds+.005)
+  }
+  pole(side,flex){
+    this.knock(2950,.46,.066,side*.65)
+    this.knock(flex?515:315,.78,.15,side*.5,.008,2.5)
+    this.knock(1450,.23,.105,side*.7,flex?.13:.06)
+  }
   crunch(volume,pan,soft,delay=0){
     const starts=[1.38,2.85,4.1,5.1,6.26,7.33,8.25,9.31,10.12,11,11.85,12.64,13.6,14.45];
     const at=starts[Math.floor(Math.random()*starts.length)];
@@ -3494,6 +3551,7 @@ class AlpineSound {
       this.run=r;this.phase=phase;
       if(r.onBar)this.chime(554,.085);
       if(start){
+        this.knock(810,.38,.09,-.35);this.knock(320,.46,.14,.35,.07);
         this.crunch(.307,-.39,soft);this.crunch(.21,.36,soft,.09+Math.random()*.14);
       }
       if(air){
@@ -3502,7 +3560,7 @@ class AlpineSound {
         this.voice(this.samples.pass,3.69,.57,1.26,.32,7500,.15);
       }
       if(end){
-        this.contact(r);
+        this.contact(r);this.knock(750,.4*r.impact,.15,-.2,.018);
         this.voice(this.samples.pass,.52+Math.random()*.11,1.6,r.fell?.71:.86+.13*Math.random(),.346-soft*.081,11500-2600*soft,.03);
         if(r.fell)this.crunch(.4,-.2,soft,.23);
       }
@@ -3510,7 +3568,7 @@ class AlpineSound {
       if(r.phase==='result'){this.audience?.stop(.88);this.ovation?.stop(.74);this.audience=this.ovation=null}
     }
     if(start&&this.driveRun!==r&&r.pushAt!==null){
-      this.driveRun=r;this.crunch(.24,0,soft);
+      this.driveRun=r;this.crunch(.24,0,soft);this.knock(420,.54,.13);this.knock(2100,.14,.09,.28,.024);
     }
     if(start&&r.toLip<.48&&this.cued!==r&&r.pushAt===null){
       this.cued=r;this.chime(1175,.076);
@@ -4639,6 +4697,8 @@ class Alpine extends Lighting {
       const rider=this.rider=new BiathleteRig(jump?17:23,{...SnowModel,...(jump?SnowModel.jump:SnowModel.gs)})
       rider.directArmPose=!jump // Alpine already stabilizes pole orientation during carving.
       Equipment.paint(rider.sides[0].ski)
+      if(!jump)for(const pole of rider.poles)Equipment.paint(pole,1)
+      Equipment.paint(rider.suitMesh,jump?1:2,rider)
       rider.suitMesh.material=suit
       rider.gear.onBeforeCompile=shell.onBeforeCompile
       rider.gear.side=T.DoubleSide
@@ -5263,69 +5323,131 @@ const SnowKit=(()=>{
 
 </script>
 <script>
-// Equipment belongs to the local player. Simulated rivals keep stock equipment.
+// One local wallet. Alpine disciplines share a rack, as do biathlon formats.
 const Equipment=(()=>{
- const sport=new URLSearchParams(location.search).get('sport'),ru=Language.ru
- const t=(en,other)=>ru?other:en
- const alpine=['sl','gs','sg','dh'].includes(sport)
- const key='nordheim.kit.'+(alpine?'alpine':sport)
- const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
- let persistent=true
- const state=read(),save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{persistent=false}}
- const titles={jump:t('Jump skis','Прыжковые лыжи'),bi:t('Skis & rifle','Лыжи и винтовка'),bob:t('Bob & runners','Боб и полозья'),skel:t('Skeleton sled','Скелетон'),luge:t('Racing sled','Гоночные сани')}
- const title=titles[sport]||t('Alpine skis','Горные лыжи')
- const stats=alpine?
-  [[{edge:1.1,drag:1.04},t('10% more edge grip · 4% more drag','Кант +10% · сопротивление +4%')],[{edge:.93,drag:.93},t('7% less drag · 7% less edge grip','Сопротивление −7% · кант −7%')]]:
- sport==='bi'?
-  [[{sway:.8,friction:1.04},t('20% less sway · 4% more friction','Колебания −20% · трение +4%')],[{sway:1.08,friction:.93},t('7% less friction · 8% more sway','Трение −7% · колебания +8%')]]:
- sport==='jump'?
-  [[{stability:1.16,drag:1.03},t('16% more roll damping · 3% more inrun drag','Гашение крена +16% · сопротивление на разгоне +3%')],[{stability:.92,drag:.93},t('7% less inrun drag · 8% less roll damping','Сопротивление на разгоне −7% · гашение крена −8%')]]:
-  [[{lag:.8,friction:1.06},t('20% less steering delay · 6% more friction','Задержка руля −20% · трение +6%')],[{lag:1.12,friction:.88},t('12% less friction · 12% more steering delay','Трение −12% · задержка руля +12%')]]
- const items=[{name:t('Standard','Стандарт'),at:0,color:'#acc3e0',kit:{},info:t('Balanced race setup','Сбалансированная настройка')},
- ...stats.map(([kit,info],i)=>({name:i?t('Velocity','Скорость'):t('Precision','Точность'),at:i?3:1,color:i?'#ff6827':'#13ded0',kit,info}))]
- let count=Math.max(0,Number(state.count)||0),selected=items[state.id]?.at<=count?state.id:0
- const paints=new Map()
- function paint(mesh){applyColor(mesh?.geometry?.attributes?.color)}
- function applyColor(attr){
-   if(!attr)return
-   if(!paints.has(attr))paints.set(attr,attr.array.slice())
-   const base=paints.get(attr),tone=new THREE.Color(items[selected].color)
-   attr.array.set(base)
-   if(selected)for(let i=0;i<attr.count;i++){
-     const j=i*3,hi=Math.max(base[j],base[j+1],base[j+2]),lo=Math.min(base[j],base[j+1],base[j+2])
-     if(hi<.018||lo>.74)continue
-     const v=.17+.83*hi
-     attr.setXYZ(i,tone.r*v,tone.g*v,tone.b*v)
+ const params=new URLSearchParams(location.search),sport=params.get('sport')
+ const t=(en,ru)=>Language.ru?ru:en
+ const alpine=['gs','dh','sg','sl'].includes(sport)
+ const rack=alpine?'alpine':sport
+ const key='nordheim.shop.v1',read=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch{return {}}}
+ const prices=[0,120,550,1800,5400],strength=[0,.18,.4,.68,1]
+ const colors=['#acc3e0','#13ded0','#ff802f','#aa87ff','#ffcb36']
+ const tiers=t(['Standard','Precision','Velocity','Pro','Elite'],['Стандарт','Точность','Скорость','Профи','Элита'])
+ // Each entry is a mesh slot, stat name and maximum percentage change.
+ const skis=[t('Skis','Лыжи'),'friction',-17,t('Ski friction','Трение')]
+ const poles=[t('Poles','Палки'),'push',22,t('Pole power','Сила толчка')]
+ const suit=[t('Race suit','Комбинезон'),'drag',-13,t('Air drag','Сопротивление воздуха')]
+ const slots=alpine?[[skis[0],'edge',19,t('Edge grip','Сцепление')],[poles[0],'push',42,t('Start speed','Стартовая скорость')],suit]:
+ sport==='bi'?[skis,poles,[t('Rifle','Винтовка'),'sway',-38,t('Rifle sway','Колебания')]]:
+ sport==='jump'?[[skis[0],'drag',-16,t('Inrun drag','Сопротивление на разгоне')],[suit[0],'stability',32,t('Roll damping','Гашение крена')],[t('Boots','Ботинки'),'push',9,t('Takeoff power','Сила отрыва')]]:
+ [[sport==='bob'?t('Bob','Боб'):t('Sled','Сани'),'friction',-19,t('Runner friction','Трение полозьев')],
+ [suit[0],'lag',-32,t('Steering delay','Задержка управления')],[t('Helmet','Шлем'),'drag',-12,suit[3]]]
+ const bonus=(i,n)=>Math.round(slots[i][2]*strength[n])
+ const label=(i,n)=>slots[i][3]+' '+(bonus(i,n)>0?'+':'')+bonus(i,n)+'%'
+ const coins=n=>'<span class="coins"><i aria-hidden="true">◆</i> '+n+'</span>'
+ function load(){
+   const data=read(key)
+   if(!Number.isSafeInteger(data.coins)||data.coins<0)data.coins=0
+   data.racks??={}
+   if(!data.racks[rack]){
+     const old=read('nordheim.kit.'+rack),level=old.count>=3?2:old.count>=1?1:0
+     data.racks[rack]={owned:[level,level,level],wear:Array(3).fill(Math.min(level,Number(old.id)||0))}
    }
-   attr.needsUpdate=true
+   return data
  }
- let button,dialog
- const caption=()=>{button.textContent=t('Equipment','Снаряжение')+' · '+items[selected].name;button.style.borderColor=items[selected].color}
- function mount(nav){
-   button=document.createElement('button');button.className='glass kit-button';caption();nav.appendChild(button)
-   dialog=document.createElement('dialog');dialog.className='locker';document.body.appendChild(dialog)
-   button.onclick=()=>{
-     dialog.innerHTML='<button class="exit" aria-label="'+t('Close','Закрыть')+'">×</button><small>'+t('WEIGHT UPDATE','ОБНОВЛЕНИЕ ФИЗИКИ')+'</small><h2>'+title+'</h2><p>'+t('Finishes','Финиши')+' · '+count+' &nbsp; / &nbsp; '+(alpine?t('All four alpine events','Все четыре горнолыжные дисциплины'):sport==='jump'?t('Landed jumps','Успешные прыжки'):t('Completed races','Завершённые гонки'))+'</p>'+
-     items.map((it,i)=>'<button class="choice" style="--paint:'+it.color+'" aria-pressed="'+(i===selected)+'" '+(count<it.at?'disabled':'')+'><span><b>'+it.name+'</b><small>'+it.info+'</small></span><strong>'+(i===selected?'✓':count>=it.at?t('Equip','Выбрать'):count+' / '+it.at)+'</strong></button>').join('')
-     dialog.querySelector('.exit').onclick=()=>dialog.close()
-     dialog.querySelectorAll('.choice').forEach((el,i)=>el.onclick=()=>{
-       selected=state.id=i;save();caption()
-       for(const attr of paints.keys())applyColor(attr)
-       dialog.close()
+ let data=load(),button,dialog,tab=0,confirm=-1
+ const gear=()=>data.racks[rack]
+ const paints=new Map(),paid=new WeakMap()
+ // Preserve the artist's original lighting, white decals and black trim.
+ // For clothing, use the dominant Blender bone to separate boots and helmet.
+ function paint(mesh,slot=0,rig=null){
+   const a=mesh?.geometry?.attributes
+   if(!a?.color)return
+   const color=a.color
+   if(!paints.has(color)){
+     const base=color.array.slice(),indices=new Int8Array(color.count).fill(slot)
+     if(rig&&a.skinIndex)for(let i=0;i<color.count;i++){
+       const bone=rig.bones[a.skinIndex.getX(i)]?.name||''
+       if(bone==='head')indices[i]=sport==='jump'||alpine?-1:2
+       else if(bone.startsWith('foot'))indices[i]=sport==='jump'?2:-1
+       else if(bone.startsWith('hand')||bone==='neck')indices[i]=-1
+     }
+     paints.set(color,()=>{
+       color.array.set(base)
+       const tones=gear().wear.map(n=>n?new THREE.Color(colors[n]):null)
+       for(let i=0;i<color.count;i++){
+         const tone=tones[indices[i]]
+         if(!tone)continue
+         const j=i*3,hi=Math.max(base[j],base[j+1],base[j+2]),lo=Math.min(base[j],base[j+1],base[j+2])
+         if(hi<.012||lo>.72)continue
+         const v=.16+.84*hi
+         color.setXYZ(i,tone.r*v,tone.g*v,tone.b*v)
+       }
+       color.needsUpdate=true
      })
-     dialog.showModal()
    }
+   paints.get(color)()
+ }
+ function refresh(){
+   if(button)button.innerHTML=t('Shop','Магазин')+' '+coins(data.coins)
+   for(const apply of paints.values())apply()
+ }
+ function save(){
+   try{localStorage.setItem(key,JSON.stringify(data));refresh();return true}
+   catch{data=load();refresh();return false}
+ }
+ const failed=()=>t('Could not save. Enable site storage.','Не удалось сохранить. Разрешите хранение данных.')
+ function render(message=''){
+   const {owned,wear}=gear()
+   dialog.innerHTML='<div class="shop-head"><h2>'+t('Gear shop','Магазин')+'</h2>'+coins(data.coins)+'<button class="exit" aria-label="'+t('Close','Закрыть')+'">×</button></div>'+
+   '<div class="slots">'+slots.map(([name],i)=>'<button data-slot="'+i+'" aria-pressed="'+(tab===i)+'" style="--tone:'+colors[wear[i]]+'">'+name+'<small>'+tiers[wear[i]]+'</small></button>').join('')+'</div>'+
+   '<div class="items">'+tiers.map((name,n)=>{
+     const selected=wear[tab]===n,locked=n>owned[tab]+1,bought=n<=owned[tab],price=prices[n]
+     const action=selected?'✓':bought?t('Equip','Выбрать'):confirm===n?t('Buy','Купить')+' '+coins(price):coins(price)
+     return '<button class="item" data-tier="'+n+'" style="--tone:'+colors[n]+'" aria-pressed="'+selected+'" '+(locked||selected||(!bought&&price>data.coins)?'disabled':'')+'><i>'+['I','II','III','IV','V'][n]+'</i><b>'+name+'</b><span>'+label(tab,n)+'</span><strong>'+action+'</strong></button>'
+   }).join('')+'</div><p role="status">'+(message||t('Earn coins by placing in races. Upgrade each slot in order.','Занимайте места в гонках. Улучшайте предметы по порядку.'))+'</p>'
+ }
+ function mount(nav){
+   button=document.createElement('button');button.className='glass kit-button';nav.appendChild(button)
+   dialog=document.createElement('dialog');dialog.className='locker shop';document.body.appendChild(dialog)
    dialog.addEventListener('keydown',e=>e.stopPropagation())
+   button.onclick=()=>{data=load();confirm=-1;refresh();render();dialog.showModal()}
+   dialog.onclick=e=>{
+     const b=e.target.closest('button');if(!b||b.disabled)return
+     if(b.classList.contains('exit')){dialog.close();return}
+     if(b.dataset.slot!=null){tab=+b.dataset.slot;confirm=-1;render();return}
+     const n=+b.dataset.tier
+     data=load()
+     const {owned,wear}=gear()
+     if(n>owned[tab]){
+       if(n!==owned[tab]+1||prices[n]>data.coins){confirm=-1;render();return}
+       if(confirm!==n){confirm=n;render(t('Tap Buy to purchase and equip.','Нажмите «Купить», чтобы приобрести и надеть.'));return}
+       data.coins-=prices[n];owned[tab]=n
+     }
+     confirm=-1;wear[tab]=n
+     render(save()?t('Equipped','Выбрано')+' · '+label(tab,n):failed())
+   }
+   window.addEventListener('storage',e=>{if(e.key===key){data=load();confirm=-1;refresh();if(dialog.open)render()}})
+   refresh()
  }
- function finish(){
-   count=state.count=Math.max(count,Number(read().count)||0)+1;save()
-   const unlocked=items.find(it=>it.at===count),next=items.find(it=>it.at>count)
-   if(!unlocked&&!next)return
-   const note=document.createElement('div');note.className='kit-note';note.role='status'
-   note.textContent=!persistent?t('Storage unavailable · session only','Хранилище недоступно · до перезагрузки'):unlocked?t('Unlocked','Открыто')+' · '+unlocked.name:next.name+' · '+count+' / '+next.at
-   document.body.appendChild(note);setTimeout(()=>note.remove(),3500)
+ function reward(place,size){
+   const weight=sport==='bi'?({mass:7,individual:9,pursuit:6}[params.get('format')]||5):sport==='jump'?.55:sport==='sg'?.85:1
+   const fraction=Math.max(0,(size-place)/Math.max(1,size-1))
+   return Math.round(weight*(25+100*fraction**2+([55,26,12][place-1]||0)))
  }
- return {mount,finish,paint,get kit(){return items[selected].kit}}
+ function finish(run,place,size){
+   if(!run||run.practice||run.crashed||!Number.isInteger(place)||place<1||place>size||!Number.isFinite(size))return ''
+   if(paid.has(run))return paid.get(run)
+   data=load()
+   const amount=reward(place,size)
+   data.coins+=amount
+   const receipt='<div class="payout">'+(save()?'+'+coins(amount)+' <span>'+t('Balance','Баланс')+'</span> '+coins(data.coins):failed())+'</div>'
+   paid.set(run,receipt)
+   return receipt
+ }
+ return {mount,finish,paint,reward,get kit(){
+   return Object.fromEntries(slots.map((s,i)=>[s[1],1+bonus(i,gear().wear[i])/100]))
+ }}
 })()
 
 </script>
@@ -5602,7 +5724,7 @@ Winter.register('jump','Ski Jumping',() => {
     const status=meet.round===2?'Final · Rank '+meet.player.rank:meet.advances?'Qualified · Rank '+meet.player.rank:'Eliminated · Rank '+meet.player.rank;
     const line=(label,val)=>'<div><small>'+label+'</small><strong>'+val+'</strong></div>';
     return '<div class="summary"><small>'+status+' / '+meet.order.length+(r.usedAutoLand?' · Auto landing':'')+'</small>'
-      +title(meet.total.toFixed(1)+' pts')
+      +title(meet.total.toFixed(1)+' pts')+(r.payout||'')
       +'<div class="tally">'+(meet.round===2?meet.player.jumps[0].score.toFixed(1)+' + '+r.score.toFixed(1)+' pts · ':'')+r.meters.toFixed(1)+' m · '+r.verdict+(record?' · PB':'')+'</div>'
       +'<div class="grades">'+line('Distance',r.distancePoints.toFixed(1))+line('Style',r.style.toFixed(1))+line('Wind',signedPoints(r.windPoints))+line('Gate '+(r.lower?6:7),signedPoints(r.gatePoints))+'</div>'
       +'<div class="marks" aria-label="Style marks. Highest and lowest excluded.">'+marks+'</div>'
@@ -5729,7 +5851,8 @@ Winter.register('jump','Ski Jumping',() => {
   });
   $('push').addEventListener('click',e=>{if(e.detail===0&&performance.now()-driveInput>350)drive()});
   function finish(){
-    meet.post(run);if(!run.fell)Equipment.finish();
+    meet.post(run)
+    if(!meet.advances)run.payout=Equipment.finish(run,meet.player.rank,meet.field.length)
     beatTag.classList.remove('show');callout.classList.remove('show');
     if(!run.fell&&run.meters>prefs.best) {
       prefs.best=run.meters;record=true;save();
@@ -6156,7 +6279,7 @@ function makeAlpine(id){
        const wave=sin(i*1.43+run*2)
        const z=dh&&[510,1420,2435].some(a=>x>a-32&&x<a+95)?0:sl?side*(vertical?.65:3.11+.36*wave)+ (vertical?0:.37*sin(.73*i+run)):
          sg?side*(6.6+1.65*wave)+1.8*sin(i*.68):side*(6.8+2.1*wave)+3.5*sin(i*.71)
-       gates.push({x,z,vertical,side,half:vertical?1.55:width,red:dh||i%2===0,turn:vertical?0:z-side*width})
+       gates.push({x,z,vertical,side,half:vertical?1.55:width,red:i%2===0,turn:vertical?0:z-side*width})
        if(vertical)chain--
        x+=sl?(chain?6.2:[11,32,44].includes(i)?16.5:10.65+.74*wave):sg?42+6*wave:92+21*wave
      }
@@ -6199,7 +6322,7 @@ function makeAlpine(id){
    this.positions()
   }
   emit(e){if(!this.quiet){this.events.push(e);if(this.events.length>24)this.events.shift()}}
-  start(){if(this.phase==='ready'){this.phase='racing';this.speed=4}}
+  start(){if(this.phase==='ready'){this.phase='racing';this.speed=4*(this.kit?.push||1)}}
   positions(g){
    let mask=0
    for(let i=0;i<4;i++){
@@ -6340,9 +6463,10 @@ function makeAlpine(id){
     const tight=!this.invalid&&gap<1.6,clean=!this.invalid&&skid<.16
     this.combo=clean?this.combo+1:0;this.bestCombo=Math.max(this.bestCombo,this.combo)
     if(tight)this.tight++
-    const hit=!this.invalid&&!!this.brush
-    if(hit){this.speed*=.985;this.combo=0}
-    this.emit({type:'gate',index:this.next-1,miss:this.lastMiss,hit,tight,clean:clean&&!hit,combo:this.combo,gap,skid})
+    const brushSide=g.vertical?this.z:this.z-g.z
+    const hit=!this.invalid&&(this.brush||(g.vertical?abs(brushSide)<.42:abs(abs(brushSide)-g.half)<.38))
+    if(hit&&!sl){this.speed*=.985;this.combo=0}
+    this.emit({type:'gate',index:this.next-1,miss:this.lastMiss,hit,side:Math.sign(brushSide),tight,clean:clean&&(!hit||sl),combo:this.combo,gap,skid})
     this.wear=this.wearN=0
     if(this.invalid){this.misses++;if(!this.practice)this.phase='dsq'}
     this.invalid=false;this.brush=false;this.mask=0
@@ -6542,11 +6666,20 @@ class Piste extends Alpine{
   // Pattern-free snow from SnowKit. The course attribute (s, d, half width)
   // tells groomed piste from powder, with a ragged noisy edge between them.
   SnowKit.snow(this.snowMat,{key:'piste',uniforms:{boots:this.surface.boots},
-    vertex:'attribute vec3 course;varying vec3 crs;\n',vmain:'crs=course;',
-    pars:'varying vec3 crs;uniform vec3 boots;\n',
+    vertex:'attribute vec4 course;varying vec4 crs;\n',vmain:'crs=course;',
+    pars:'varying vec4 crs;uniform vec3 boots;\n',
     fresh:'smoothstep(crs.z+.8,crs.z+4.5,abs(crs.y)+2.2*(skMeso-.5))',
     facet:'skFresh*.45',
-    opaque:'vec2 boot=(sw.xz-boots.xz)*1.6;outgoingLight*=1.-.35*exp(-dot(boot,boot))*exp(-max(0.,boots.y-sw.y)*.9);'})
+    opaque:(GS.dh?`
+      // Blue dye follows the actual snow surface, including the jump faces.
+      float lateral=abs(crs.y-crs.w)-min(crs.z-1.25,9.1);
+      float aa=max(.055,fwidth(lateral)*.66);
+      float line=1.-smoothstep(.22-aa,.31+aa,abs(lateral+.15*(skMeso-.5)));
+      float crest=min(abs(crs.x-507.),min(abs(crs.x-1415.),abs(crs.x-2430.)));
+      float lip=(1.-smoothstep(.14,.35,crest))*(1.-smoothstep(-.2,.1,lateral));
+      float dye=max(line,lip*.74)*smoothstep(2.,12.,crs.x)*(1.-smoothstep(3015.,3020.,crs.x));
+      outgoingLight*=mix(vec3(1.),vec3(.009,.145,.92),dye*(.85+.14*skMeso));
+    `:'')+'vec2 boot=(sw.xz-boots.xz)*1.6;outgoingLight*=1.-.35*exp(-dot(boot,boot))*exp(-max(0.,boots.y-sw.y)*.9);'})
  }
  // Centreline samples, for placing scenery that is given in world space.
  makeLine(){
@@ -6629,13 +6762,15 @@ class Piste extends Alpine{
    this.sections=[]
    const out=[.6,1.4,2.4,3.6,5.2,7.5,10.5,15,21,29,40,54,72,92,118,150,185]
    const net=this.netTexture()
+   // Paint the corridor just outside each gate instead of beside the nets.
+   const line=GS.dh?GS.keyed([[0,0],...GS.course(1).map(g=>[g.x,g.z]),[GS.length,0]]):()=>0
    for(let a=-100;a<GS.last-38;a+=40){
     const root=new T.Group();this.world.add(root)
     const sec={root,a};this.sections.push(sec)
     const p=[],idx=[],colors=[],course=[]
     let cols=0
     for(let i=0;i<=32;i++){
-     const s=a+1.25*i,w=GS.half(s)
+     const s=a+1.25*i,w=GS.half(s),center=line(s)
      // Rows must not cross on the inside of a bend, so cap them short of the
      // centre of curvature there. The outside reaches far enough to meet the hills.
      const k=GS.bend(s),reach=side=>k*side>0?Math.max(70,.72/Math.abs(k)-w):1e9
@@ -6644,14 +6779,14 @@ class Piste extends Alpine{
      cols=ds.length
      for(let j=0;j<cols;j++){
       const d=ds[j],k=p.length/3,q=GS.place(s,d),rock=PisteSnow.rock(s,d)
-      p.push(q.x,PisteSnow.y(s,d),q.z);course.push(s,d,w)
+      p.push(q.x,PisteSnow.y(s,d),q.z);course.push(s,d,w,center)
       colors.push(1-.38*rock,1-.33*rock,1-.2*rock)
       if(i&&j)idx.push(k-cols-1,k-cols,k-1,k-cols,k,k-1)
      }
     }
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
-    geo.setAttribute('course',new T.Float32BufferAttribute(course,3))
+    geo.setAttribute('course',new T.Float32BufferAttribute(course,4))
     geo.setIndex(idx);geo.computeVertexNormals()
     const ground=new T.Mesh(geo,this.snowMat);ground.receiveShadow=true;this.world.add(ground);sec.ground=ground;sec.cols=cols
     const batches=new Map()
@@ -6980,8 +7115,7 @@ class Piste extends Alpine{
     const shaft=new T.CylinderGeometry(.029,.034,1.85,8).translate(0,.91,0)
     const tip=new T.CylinderGeometry(.033,.034,.16,8).translate(0,1.72,0)
     const white=new T.MeshLambertMaterial({color:0xf6fbff})
-    if(GS.dh&&!red)continue
-    for(let i=red?0:1;i<count;i+=GS.dh?1:2){
+    for(let i=red?0:1;i<count;i+=2){
       const root=new T.Group();this.world.add(root);this.markers[i]=root
       if(GS.sl){
         for(let j=0;j<2;j++){
@@ -7654,7 +7788,7 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
    results.push({name:'You',nation:'',time:total});results.sort((a,b)=>a.time-b.time)
    const place=1+results.filter(f=>f.time<total).length
    const medal=['gold','silver','bronze'][place-1]
-   return {place,medal,html:'<p>'+(medal?'<b class="medal '+medal+'">'+['Gold','Silver','Bronze'][place-1]+'</b> ':'')+'Place '+place+' / '+results.length+' · '+(place===1?'Fastest time':'+'+((total-results[0].time)/100).toFixed(2)+' s')+'</p><div class="gs-ranks">'+results.map(f=>'<div'+(f.name==='You'?' class="me"':'')+'><span>'+(results.findIndex(a=>a.time===f.time)+1)+' &nbsp; '+f.name+(f.nation?' <i>'+f.nation+'</i>':'')+'</span><b>'+GS.format(f.time)+'</b></div>').join('')+'</div>'}
+   return {place,medal,size:results.length,html:'<p>'+(medal?'<b class="medal '+medal+'">'+['Gold','Silver','Bronze'][place-1]+'</b> ':'')+'Place '+place+' / '+results.length+' · '+(place===1?'Fastest time':'+'+((total-results[0].time)/100).toFixed(2)+' s')+'</p><div class="gs-ranks">'+results.map(f=>'<div'+(f.name==='You'?' class="me"':'')+'><span>'+(results.findIndex(a=>a.time===f.time)+1)+' &nbsp; '+f.name+(f.nation?' <i>'+f.nation+'</i>':'')+'</span><b>'+GS.format(f.time)+'</b></div>').join('')+'</div>'}
  }
  const prefs={volume:68,muted:false}
  const store='nordheim.'+GS.id+'.v2'
@@ -7755,8 +7889,8 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
    }else{
      const total=first+r.elapsed,pb=!prefs.best||total<prefs.best
      if(pb){prefs.best=total;save()}
-     Equipment.finish()
      const res=rank(total)
+     res.html=Equipment.finish(r,res.place,res.size)+res.html
      if(res.medal){prefs.medals=prefs.medals||{};prefs.medals[res.medal]=(prefs.medals[res.medal]||0)+1;save();cheer(1)}
      show('result',GS.format(total),GS.runs===1?info+summary()+res.html:'<p>'+(pb?'Personal best':'Combined time')+' · '+(GS.course(1).length+GS.course(2).length)+' gates</p><p>Run 1 · '+GS.format(first)+' &nbsp; Run 2 · '+GS.format(r.elapsed)+'</p>'+summary()+res.html,[back,['race','Race again']])
    }
@@ -7825,7 +7959,10 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
    for(const e of r.events.splice(0)){
      if(e.type==='gate'){
        if(e.miss){pop(callout,'Missed gate','bad',1200);continue}
-       if(e.hit){pop(callout,'Pole hit','bad',650);if(audio.ctx&&!prefs.muted)audio.chime(660,.05);continue}
+       if(e.hit){
+         audio.pole(e.side,GS.sl)
+         if(!GS.sl){pop(callout,'Pole hit','bad',650);continue}
+       }
        if(e.clean&&e.combo>=3){
          pop(callout,(e.tight?'Tight · ':'')+'Clean ×'+e.combo,e.combo>=8?'hot':'good',900)
          if(e.combo%5===0)cheer(.7)
@@ -7839,6 +7976,7 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
        pop(splitBox,'<small>Split '+(e.index+1)+(r.number===2?' · combined':'')+'</small><b>'+sign(gap)+'</b><span>'+(place===1?'Leader':'Place '+place)+'</span>',gap<=0?'ahead':'behind',2600)
        if(gap<=0)cheer(.9)
      }else if(e.type==='land'){
+       audio.knock(240,.42+.1*Math.min(5,e.impact),.21)
        r.longest=Math.max(r.longest||0,e.air)
        if(e.air>.3)pop(callout,'Air '+e.air.toFixed(1)+' s',e.impact>4?'bad':'good',900)
        if(audio.ctx&&audio.samples.crust)audio.crunch(.2+.06*e.impact,0,.3)
@@ -7881,6 +8019,16 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
    if(!contact&&audio.samples.ski)contact=audio.voice(audio.samples.ski,1,0,1,0,4000,0,true)
    if(!crowd&&audio.samples.stadium)crowd=audio.voice(audio.samples.stadium,0,0,1,0,4200,0,true)
    const ground=r.airborne?0:1
+   const normal=r.normal??1
+   if(ground&&speed>.31&&r.landing<.1&&normal>1.14&&(r.lastNormal||1)<=1.14&&r.t>(r.nextBump||0)){
+     r.nextBump=r.t+.38
+     audio.knock(310,.32*speed,.16,r.bank*.6)
+     audio.knock(1720,.12*speed,.12,r.bank*.6,.016)
+   }
+   r.lastNormal=normal
+   if(r.release>.32&&ground&&speed>.4&&r.t>(r.nextEdge||0)){
+     r.nextEdge=r.t+.42;audio.crunch(.12*speed,Math.sign(r.rollRate)*.55,.65)
+   }
    contact?.set(ground*(.15+.32*speed+.26*r.pressure+.42*r.skid),1800+2100*r.pressure+3600*r.skid,.77+.48*speed+.07*r.pressure,.047)
    contact?.pan(.78*(r.skis[1].load-r.skis[0].load));crowd?.set(.04+.36*fans(r.x)+.3*roar,5200,1)
    // Air on the helmet sweeps across the stereo field on edge changes.
@@ -7898,7 +8046,7 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
    band.frequency.setTargetAtTime(500+1230*speed+near*(790+600*Math.tanh(dx)),t,.032)
    gain.gain.setTargetAtTime(speed*speed*(.052+gust*turbulence+.26*near+.032*r.release),t,.024)
    stereo.pan?.setTargetAtTime(.76*near*side+.16*r.bank,t,.03)
-   if(r.next!==lastGate){if(r.lastMiss)audio.chime(241,.092);lastGate=r.next}
+   if(r.next!==lastGate){lastGate=r.next}
  }
  let shown=null
  function frame(now){
@@ -8092,7 +8240,7 @@ function biathlonCourse(key='sprint'){
    if(!this.skiing)return
    // Tired arms push weaker; an empty tank barely pushes at all.
    const fit=this.stamina<.15?.08+1.5*this.stamina:.3+.7*this.stamina
-   this.push+=BODY.stroke*q*n*fit
+   this.push+=BODY.stroke*q*n*fit*(this.kit?.push||1)
    // Every push costs: more as the heart rate climbs past threshold.
    const strain=1+clamp((this.hr-168)/20,0,1.5)
    this.stamina=max(0,this.stamina-.0019*n*q*strain)
@@ -8936,7 +9084,8 @@ class Trail extends Piste{
   this.key.shadow.camera.updateProjectionMatrix();this.key.shadow.normalBias=.04
  // The biathlete replaces the ski jumper the base renderer builds.
   this.world.remove(this.rider);this.rider=new BiathleteRig(BI.playerBib||6)
-  Equipment.paint(this.rider.sides[0].ski);Equipment.paint(this.rider.rifle)
+  Equipment.paint(this.rider.sides[0].ski);Equipment.paint(this.rider.rifle,2)
+  for(const pole of this.rider.poles)Equipment.paint(pole,1)
   this.frame=new T.Group();this.world.add(this.frame);this.frame.add(this.rider)
   this.contact=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:this.halo,color:0x1d2850,transparent:true,opacity:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))
   this.contact.renderOrder=2;this.rider.add(this.contact)
@@ -9886,11 +10035,6 @@ Winter.register('bi','Biathlon',()=>{
    n.buffer=noiseBuf(c,len,decay);f.type=type;f.frequency.value=hz;f.Q.value=q;g.gain.value=gain
    n.connect(f).connect(g).connect(audio.master);n.start(at)
  }
- function ring(c,at,hz,gain,decay,type='sine'){
-   const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=hz
-   g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(gain,at+.004);g.gain.exponentialRampToValueAtTime(.0001,at+decay)
-   o.connect(g).connect(audio.master);o.start(at);o.stop(at+decay+.05)
- }
  function tone(kind){
    if(!audio.ctx||prefs.muted)return
    const c=audio.ctx,t=c.currentTime
@@ -9905,12 +10049,12 @@ Winter.register('bi','Biathlon',()=>{
      o.connect(g).connect(audio.master);o.start(t);o.stop(t+.14)
      // Echoes off the berm and the stands.
      burst(c,t+.16,.22,.05,'bandpass',1800,.22,.6);burst(c,t+.38,.3,.07,'bandpass',1100,.11,.6)
-   }else if(kind==='ping'){
-     // The steel plate rings, then the white flap clacks into place.
-     for(const [hz,gain,d] of [[1870,.2,.42],[3120,.12,.3],[4710,.07,.18]])ring(c,t,hz,gain,d)
-     burst(c,t+.05,.04,.008,'bandpass',2600,.35,1.2)
+   }else if(kind==='plate'){
+     // Plate, hinge and stop, with no pitched notification.
+     audio.knock(2970,.44,.085,0,0,2.6)
+     audio.knock(640,.53,.13,0,.032)
+     audio.knock(1570,.24,.064,0,.091)
    }else if(kind==='thud'){burst(c,t,.12,.03,'lowpass',700,.32);burst(c,t,.2,.06,'bandpass',2200,.06)}
-   else if(kind==='bell'){const n=2+Math.floor(Math.random()*3),hz=520+Math.random()*240;for(let i=0;i<n;i++){ring(c,t+i*.16,hz,.07,.26,'square');ring(c,t+i*.16,hz*1.49,.035,.2,'triangle')}}
    else if(kind==='bolt'){
      burst(c,t,.065,.016,'highpass',2200,.13)
      burst(c,t+.13,.075,.017,'bandpass',1350,.25)
@@ -9972,7 +10116,6 @@ Winter.register('bi','Biathlon',()=>{
    const total=Math.round(r.score*10)*10,shots=event.order.length*5,pen=r.results||[]
    const info='<p>'+BI.format(total)+' · Shooting '+(shots-r.misses)+' / '+shots+' (misses '+(pen.join(' + ')||'0')+') · '+(r.dist/1000).toFixed(1)+' km'+(key==='individual'?' · +'+r.misses+' min':'')+'</p>'
    if(r.practice){show('result','Range practice',info+'<p>Practice times are unranked.</p>',[['menu','Main menu'],['practice','Again'],['race','Race']]);return}
-   Equipment.finish()
    const pb=!prefs.best||total<prefs.best;if(pb){prefs.best=total;save()}
    const list=field.map(f=>({name:f.name,nation:f.nation,index:f.index,time:f.time+f.offset,order:BI.interval?f.time:f.elapsed*100+f.offset,miss:f.miss.reduce((a,b)=>a+b,0)}))
    list.push({index:-1,name:'You',nation:'',time:total,order:BI.interval?total:r.score*100,miss:r.misses});list.sort((a,b)=>a.order-b.order)
@@ -9988,7 +10131,7 @@ Winter.register('bi','Biathlon',()=>{
        actions.push(['pursuit','Pursuit'])
      }catch{head+='<p>'+lang('Storage unavailable. Sprint not saved.','Не удалось сохранить спринт.')+'</p>'}
    }
-   show('result',BI.format(total),info+head+table,actions)
+   show('result',BI.format(total),Equipment.finish(r,place,list.length)+info+head+table,actions)
  }
  const act={menu,pursuit:()=>location.href=link("pursuit"),practice:()=>start(true),race:()=>start(false),restart:()=>start(r.practice),resume:hide}
  $('content').onclick=e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act]()}
@@ -10070,7 +10213,7 @@ Winter.register('bi','Biathlon',()=>{
        const target=e.target,hit=e.hit
        // The round takes a moment to cross 50 m; the flap falls white.
        setTimeout(()=>{
-         if(hit){shownHits[target]=1;tone('ping');cheer(.8)}else{tone('thud');cheer(-.5);puffs.push({x:e.x,y:e.y,t:performance.now()})}
+         if(hit){shownHits[target]=1;tone('plate');cheer(.8)}else{tone('thud');cheer(-.5);puffs.push({x:e.x,y:e.y,t:performance.now()})}
        },150)
      }
      else if(e.type==='dry')tone('dry')
@@ -10212,9 +10355,6 @@ Winter.register('bi','Biathlon',()=>{
    crowd.recording?.set(.24*level+.22*crowd.boost,2200+1300*level,1,.32)
    crowd.g.gain.setTargetAtTime(crowd.recording?.015*level:.14*level+.25*crowd.boost,t,.25)
    crowd.f.frequency.setTargetAtTime(crowd.boost>.15?crowd.tone:800+300*level,t,.2)
-   // Cowbells where the fans line the climbs.
-   crowd.bell=(crowd.bell||0)-dt
-   if(level>.35&&r.phase==='ski'&&crowd.bell<0){crowd.bell=.7+Math.random()*1.6;if(Math.random()<level)tone('bell')}
  }
  let edgePhase=-1,planting=false,strokeAt=-1
  function sound(dt){
@@ -10253,6 +10393,7 @@ Winter.register('bi','Biathlon',()=>{
      }
      if((planted&&!planting||r.lastStroke!==strokeAt&&r.lastStroke>=0)&&t-(sound.last||-1)>.15){
        sound.last=t
+       audio.knock(1950,.18,.058,r.lastSide===1?.4:-.4)
        audio.crunch(.34,r.lastSide===1?.28:-.28,.6)
        burst(c,t,.13,.034,'lowpass',560,.36)
        burst(c,t+.012,.19,.042,'highpass',2400,.067)
@@ -10486,7 +10627,7 @@ const ICE=(()=>{
      // Filter the force felt through the sled, keeping the raw g for timing and the peak.
      this.loadG+=(clamp((this.g-1)/3.7)-this.loadG)*(1-exp(-dt/.085))
      this.bank=c.sg*sin(c.phi)
-     let a=G*sinT-sp.mu*(this.kit?.friction||1)*L-RHO*sp.cda/(2*sp.m)*this.v*this.v
+     let a=G*sinT-sp.mu*(this.kit?.friction||1)*L-RHO*sp.cda*(this.kit?.drag||1)/(2*sp.m)*this.v*this.v
      if(this.phase==='push'){
        if(!this.loaded){
          this.readSticks(dt)
@@ -11513,6 +11654,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
       }else{
         this.riders=[new BiathleteRig(7,{...M,skinned:M[sport]})];this.group.add(this.riders[0])
       }
+      if(typeof Equipment!=="undefined")for(const rig of this.riders)Equipment.paint(rig.suitMesh,1,rig)
       this.ph=0;view.frame.add(this.group)
     }
     dispose(view){view.frame.remove(this.group)}
@@ -11759,7 +11901,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
  const save=()=>{try{localStorage.setItem(store,JSON.stringify(prefs))}catch{}}
  const audio=new AlpineSound(prefs)
  let r=new ICE.Run(sport),paused=false,portrait=false,modal='',field=[],runIx=0,mine=[],practice=false
- let lastSplit='',shown=null,after=0,steel=null,rumble=null,glide=null,crowd=null,stepSide=1,waitT=0
+ let lastSplit='',shown=null,after=0,steel=null,rumble=null,crowd=null,stepSide=1,waitT=0
  const text=(id,value)=>{value=Language.t(value);const n=$(id);if(n&&n.textContent!==String(value))n.textContent=value}
  const riding=()=>['ready','push','ride','finish','crash','stopped'].includes(r.phase)
  const active=()=>riding()&&!paused&&!portrait
@@ -11871,7 +12013,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    const place=1+list.findIndex(f=>f.name==='You'),me=list[place-1],last=runIx===1
    let head='<p>Place '+(isFinite(me.total)?place:'—')+' / '+list.length+(isFinite(me.total)&&place>1?' · +'+(me.total-list[0].total).toFixed(2)+' s':'')+'</p>'
    if(last&&isFinite(me.total)){
-     Equipment.finish()
+     r.payout=Equipment.finish(r,place,list.length)
      const pb=!prefs.best||me.total<prefs.best;if(pb){prefs.best=me.total;save()}
      const medal=['gold','silver','bronze'][place-1]
      if(medal){prefs.medals=prefs.medals||{};prefs.medals[medal]=(prefs.medals[medal]||0)+1;save()}
@@ -11879,7 +12021,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    }
    const table='<div class="gs-ranks">'+list.map((f,i)=>'<div'+(f.name==='You'?' class="me"':'')+'><span>'+(isFinite(f.total)?i+1:'—')+' &nbsp; '+f.name+(f.nation?' <i>'+f.nation+'</i>':'')+(last?' <i>'+FMT(f.run)+'</i>':'')+'</span><b>'+FMT(f.total)+'</b></div>').join('')+'</div>'
    const title=(last?'Final · ':'Run 1 · ')+FMT(me.total)
-   show('result',title,info+head+table,last||r.crashed?[['menu','Main menu'],['race','Race again']]:[['menu','Main menu'],['next','Run 2']])
+   show('result',title,(r.payout||'')+info+head+table,last||r.crashed?[['menu','Main menu'],['race','Race again']]:[['menu','Main menu'],['next','Run 2']])
  }
  const act={menu,training:()=>start(true),race:()=>start(false),restart:()=>start(practice,runIx),resume:hide,next:()=>start(false,1)}
  $('content').onclick=e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act]()}
@@ -11971,11 +12113,11 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
  }
  function events(){
    for(const e of r.events.splice(0)){
-     if(e.type==='go'){pop(callout,sport==='luge'?'Pull!':'Push!','hot',700)}
+     if(e.type==='go'){audio.knock(540,.57,.12);pop(callout,sport==='luge'?'Pull!':'Push!','hot',700)}
      else if(e.type==='step'){footstep(e.side)}
      else if(e.type==='paddle'){scrape(.35)}
      else if(e.type==='pull'){scrape(.6);pop(callout,e.power>.8?'Strong pull':'Pull','good',800)}
-     else if(e.type==='load'){thump(sport==='bob'?.9:.6);pop(callout,e.early?SP.load+' · early':SP.load,'good',800)}
+     else if(e.type==='load'){audio.knock(sport==='bob'?340:730,.63,.17);audio.knock(1550,.18,.08,-.32,.075);thump(sport==='bob'?.9:.6);pop(callout,e.early?SP.load+' · early':SP.load,'good',800)}
      else if(e.type==='split'){
        const name=SPLIT_NAME(e.i)+(runIx?' · Total':'')
        if(practice||!field.length){lastSplit=name+' · '+FMT(e.time);pop(splitBox,'<small>'+name+'</small><b>'+FMT(e.time)+'</b><span>'+Math.round(e.speed*3.6)+' km/h</span>','',2200);continue}
@@ -11986,7 +12128,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
        pop(splitBox,'<small>'+name+' · '+Math.round(e.speed*3.6)+' km/h</small><b>'+sign(gap)+'</b><span>'+(place===1?'Leader':'Place '+place)+'</span>',gap<=0?'ahead':'behind',2600)
      }
      else if(e.type==='wall'){
-       bang(Math.min(1,e.hard/2));view.hit(Math.min(1,e.hard/1.6))
+       audio.knock(760,.37*Math.min(2,e.hard),.17,e.side*.83);audio.knock(2450,.23,.074,e.side*.8,.028);bang(Math.min(1,e.hard/2));view.hit(Math.min(1,e.hard/1.6))
        if(e.hard>1.1)pop(callout,'Wall · −'+(e.loss*3.6).toFixed(1)+' km/h','bad',850)
      }
      else if(e.type==='crash'){bang(1);view.hit(1);pop(callout,sport==='bob'?'Over the lip!':'Thrown off!','bad',2000)}
@@ -12071,10 +12213,19 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      const delay=c.createDelay(.1),echo=c.createGain(),low=c.createBiquadFilter()
      delay.delayTime.value=.032+side*.007;low.frequency.value=2400;echo.gain.value=0
      level.connect(delay).connect(low).connect(echo).connect(audio.master)
+     // The blade sits over a second, wider band carried by the chassis.
+     // Two cut frequencies keep the heavily loaded outside runner distinct.
+     const hull=c.createBiquadFilter(),body=c.createGain()
+     hull.type='bandpass';hull.Q.value=sport==='bob'?2.4:1.6;body.gain.value=0
+     src.connect(hull).connect(body).connect(pan||audio.master)
      src.start()
      return (v,load,edge,bias,roof)=>{
        const t=c.currentTime
-       const amp=mix.grain*Math.sqrt(v)*(.64+.8*load+1.35*edge)*(1+side*bias*.45)
+       const ripple=.88+.08*Math.sin(r.s*1.21+side)+.06*Math.sin(r.s*.44-side)
+       const scrub=Math.min(1,Math.abs(r.du)/3)
+       hull.frequency.setTargetAtTime((sport==='bob'?430:sport==='skel'?910:695)*(.68+.6*v+.21*load+side*.036),t,.046)
+       body.gain.setTargetAtTime(v*(.24+mix.body)*(.31+load*.87+edge*.86+scrub*.41)*ripple*(1+side*bias*.35),t,.04)
+       const amp=mix.grain*ripple*Math.sqrt(v)*(.64+.8*load+1.35*edge)*(1+side*bias*.45)
        level.gain.setTargetAtTime(amp,t,.035)
        echo.gain.setTargetAtTime(roof?.43:.04,t,.11)
        src.playbackRate.setTargetAtTime(.43+v*.93,t,.07)
@@ -12107,15 +12258,29 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
      steel=runners(c)
      rumble=audio.voice(brown(c,4),0,0,1,0,mix.base,0,true)
    }
-   if(!glide&&audio.samples.ski)glide=audio.voice(audio.samples.ski,Math.random()*12,0,1,0,3000,0,true)
    const on=active()&&r.phase!=='ready'
    const k=on?Math.min(1,r.v/39):0,load=r.loadG
    const roof=on&&view.roofed(r.s)
    const edge=Math.min(1,r.edge+(r.phase==='finish'||r.phase==='crash'?.8:0))
    const bias=ICE.clamp(r.bank*load+r.drive*.42,-1,1)
    for(const set of steel)set(k,load,edge,bias,roof)
-   glide?.set(k*(.135+.16*edge+.075*load),1600+2200*k+800*edge,.78+.58*k,.065)
-   glide?.pan(bias*.4)
+   if(on&&k>.25){
+     // Spatial rather than clock-based texture. A second axle passes the
+     // same ridge shortly after the first on a two-man bob.
+     if(r.s>=(r.nextSeam||0)){
+       r.nextSeam=r.s+6+Math.random()*17
+       const gain=(.16+load*.42+edge*.23)*k
+       audio.knock(sport==='bob'?540:sport==='skel'?1720:2350,gain,.076,bias)
+       if(sport==='bob')audio.knock(380,gain*.78,.094,bias,1.8/r.v)
+     }
+     if(r.g-(r.soundG??1)>.18&&r.t>(r.nextDip||0)){
+       r.nextDip=r.t+.32;audio.knock(mix.base*1.6,k*.57,.21,bias)
+     }
+     if(edge>.5&&(r.soundEdge||0)<=.5&&r.t>(r.nextScuff||0)){
+       r.nextScuff=r.t+.38;audio.knock(mix.blade,.38*k,.245,bias,0,1.45)
+     }
+   }
+   r.soundG=r.g;r.soundEdge=edge
    rumble.set(mix.body*k*(.7+.95*load+.22*edge)*(roof?1.18:1),mix.base*(.7+k+.38*load),.55+.8*k,.07)
    rumble.pan(bias*.25)
    audio.wind.set(mix.wind*k*k*(roof?.7:1),440+1250*k,.74+.26*k)

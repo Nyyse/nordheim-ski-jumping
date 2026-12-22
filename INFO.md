@@ -2,6 +2,27 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Race coins, gear shops and sound effects
+
+Open Shop in an event menu to compare stats, buy an upgrade or switch back to owned gear. English and Russian are supported. All sports spend from one local balance. The four alpine disciplines share equipment, as do the biathlon formats. Jumping, bobsleigh, skeleton and luge each have their own shop.
+
+Each shop has 15 items across three slots. Upgrade each slot in order. Standard is free, Precision costs 120 coins, Velocity 550, Pro 1,800 and Elite 5,400. A full Elite set from scratch costs 23,610. The existing models change colour with each tier, from the original finish through turquoise, orange, violet and gold.
+
+| Sport | First Elite item | Second Elite item | Third Elite item |
+|---|---|---|---|
+| Alpine | Skis +19% edge grip | Poles +42% start speed | Suit −13% drag |
+| Jumping | Skis −16% inrun drag | Suit +32% roll damping | Boots +9% takeoff power |
+| Biathlon | Skis −17% friction | Poles +22% push | Rifle −38% sway |
+| Bob, skeleton, luge | Bob or sled −19% runner friction | Suit −32% steering delay | Helmet −12% drag |
+
+A ranked result pays once at the end of the event. Practice, crashes without a classification and incomplete runs earn nothing. Placement relative to the field determines the payout, with a podium bonus. A win earns 180 coins in Downhill, GS, Slalom and the sliding events, 153 in Super G and 99 in jumping. Longer biathlon wins pay 900 for Sprint, 1,080 for Pursuit, 1,260 for Mass Start and 1,620 for Individual.
+
+Progress lives in this browser under nordheim.shop.v1. Existing Precision and Velocity unlocks carry over from nordheim.kit.* across all three slots. Clearing site data removes the wallet and equipment.
+
+Downhill has blue snow dye following the gates and marking jump crests, plus alternating red and blue gates. Biathlon uses mechanical target sounds and drops the crowd bells. Sliding audio responds to speed, corner load, sideways scrub, wall hits and covered sections. New contact sounds include ski landings, bumps and pole strikes.
+
+Browser checks cover buying, re-equipping, old unlocks, saved balances, final payouts across sports and reopening jump standings. Run shop-browser.cjs and shop-jump.cjs after packaging to repeat the shop and jumping checks.
+
 ## Biathlon formats and mobile update
 
 [Sprint](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Pursuit](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi&format=pursuit) · [Individual](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi&format=individual) · [Mass Start](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi&format=mass)
@@ -48,7 +69,7 @@ Peaks are measured from stock practice-guide runs. In slalom, pass between each 
 - The biathlete shifts farther over the gliding ski and carries turns longer at speed. The jumper has slightly more ski inertia and lateral movement in flight.
 - Times saved before this update are retained. Physics and course changes affect comparisons.
 
-### Equipment
+### Original equipment unlocks (superseded by the coin shop)
 
 Open Equipment in the event menu. Standard is available immediately. Precision (turquoise) unlocks at one completed race, Velocity (orange) at three. Each successful ski jump counts once. Practice, disqualifications, falls and incomplete races do not advance the counter. All four alpine events share one ski collection. Jumping, biathlon and each sliding sport have separate collections. Selections and counts use local browser storage under nordheim.kit.*. Clearing site data clears progress.
 
