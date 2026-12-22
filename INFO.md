@@ -1,6 +1,20 @@
 # Nordheim Winter Games · Project handoff
 
-[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+
+## Nordheim Ice Arena · Short track
+
+Choose 500, 1,000 or 1,500 m. Practice alone or race a heat, semifinal and final. Five skaters start the shorter races, seven start the 1,500 m. The top two advance over 500 and 1,000 m, the top three over 1,500 m. A classified last round pays once through the shared wallet. The shop has skates, a suit and a helmet. The timer bar shows remaining energy. Personal bests are local under nordheim.st.v1.
+
+Wait for the gun. Alternate outward and downward flicks on the straights, returning the sticks to centre. Aim for about three pushes per second. Move both sticks sideways to change line. Hold both green targets to lean through turns. On keyboard alternate A and Right Arrow, then hold A and Left Arrow through the bends. Drafting saves energy. Avoid a second false start or repeatedly charging into an occupied lane.
+
+The rink uses a 60 × 30 m sheet with 28.85 m straights, an 8 m inner radius, 8.5 m measurement radius and seven blocks in each bend. The 111.12 m reference lap gives 4½, 9 and 13½ laps. See the [ISU technical rules and track diagrams](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isuproduction/uploads/images/isustatutes/documents/2024_Special_Regulations_Technical_Rules_Short_Track.pdf) and [records for pace calibration](https://www.isu-skating.com/en/show-time/short-track-world-and-olympic-records/).
+
+This is an abbreviated tournament with newly drawn opponents. There is one fixed oval. The inside edge is constrained, the leading blade position is estimated and a repeated hard lateral block incurs a simplified penalty. Full referee calls, video review, appeals, official seeding and relay events are outside this version. Collisions resolve at 120 Hz with body envelopes, lateral impulses and stumble recovery. Hands and blades are animated separately and may still touch in close passes.
+
+The editable project uses rink.py in Blender to generate NordheimArena.blend and rink-model.js. The script is the mesh source. Running it rebuilds both files. rink.js adds planar reflections, cut marks, moving spectators, branding and two-segment inverse kinematics. short.js owns race physics and skate.js owns inputs, UI and audio. Run node short-test.cjs and, after packaging, node short-browser.cjs chromium webkit. The first test covers active skater separation, finish times, false starts and lapping. Browser tests accelerate the races after checking touch and keyboard inputs. Real phone performance remains to be checked.
+
+Curling is next, then long-track speed skating. Reuse the venue assets and ice renderer with separate ice markings for curling and a larger oval for long track.
 
 ## Gate alignment and race atmosphere
 
