@@ -488,7 +488,50 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #game[data-sport=bi]:not([data-phase=racing]) .range-btn,#game[data-sport=bi]:not([data-phase=racing]) .tv,#game[data-sport=bi]:not([data-phase=racing]) .prof,#game[data-sport=bi]:not([data-phase=racing]) .mon{display:none}
 @media(max-height:430px){#game[data-sport=bi] .mon{top:calc(env(safe-area-inset-top) + 54px);padding:6px 8px;width:min(22vw,190px)}#game[data-sport=bi] .prof{width:min(24vw,220px);padding:3px 5px 4px}#game[data-sport=bi] .tv{min-width:0;max-width:30vw}#game[data-sport=bi] .tv .who{letter-spacing:.06em;padding:0 .5em}#game[data-sport=bi] .split{display:none}}
 
+/* Language is available before starting an event, including direct links. */
+.language{appearance:auto;pointer-events:auto;cursor:pointer;border:1px solid #ffffff77;border-radius:24px;background:#0b284aee;color:#fff;font:700 clamp(13px,1.9vh,17px) Arial,sans-serif;padding:0 .65em;height:clamp(36px,5.7vh,52px);touch-action:manipulation}
+.home>.language{position:absolute;z-index:3;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right))}
+.language:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+:lang(ru) .heading h1{font:900 min(7.4vh,4.45vw) Arial,sans-serif;letter-spacing:-.05em;max-width:51vw}
+:lang(ru) .home-card h2{font:900 clamp(23px,3.4vh,34px)/1.05 Arial,sans-serif;letter-spacing:-.035em}
+:lang(ru) .home>header h1{font:900 min(8.2vh,8vw) Arial,sans-serif;letter-spacing:-.055em}
+:lang(ru) .home-card .foot b{font:800 15px Arial,sans-serif}
+:lang(ru) .events{flex-wrap:wrap;max-width:88vw;gap:4px}
+:lang(ru) .events a{font-size:clamp(12px,1.9vh,18px);padding-inline:.76em}
+:lang(ru) .primary,:lang(ru) #action,:lang(ru) h2{font-family:Arial,sans-serif;font-weight:900;letter-spacing:-.035em}
+:lang(ru) .primary{font-size:clamp(16px,3.5vh,32px)}
+:lang(ru) #panelTitle{font-size:clamp(22px,5vh,46px)}
+:lang(ru) #action{font-size:clamp(16px,3.6vh,36px)}
+:lang(ru) #hint{font-size:clamp(12px,2.35vh,19px)}
+:lang(ru) .actions{flex-wrap:wrap}
+:lang(ru) .stick span{font-size:clamp(11px,1.8vh,16px)}
+@media(max-width:950px){
+ .heading .language{height:25px;font-size:12px;padding:0 .34em}
+ :lang(ru) .tools{gap:5px}
+ :lang(ru) .weather{font-size:12px;gap:4px;padding-inline:8px}
+ :lang(ru) .gate-help{gap:4px}
+ :lang(ru) .gate-help button{font-size:12px;padding-inline:9px}
+ :lang(ru) .record small{font-size:11px;letter-spacing:.03em}
+ :lang(ru) .location{font-size:12px}
+}
+@media(max-width:620px){
+ .home>.language{position:relative;order:-1;align-self:flex-end;top:auto;right:auto}
+ .heading .language{width:66px}
+ :lang(ru) .events a{font-size:11px;padding-inline:.5em}
+}
+.heading .language{height:1.95em;font-size:clamp(11px,1.55vh,15px);margin-left:.4em}
+.home-modes button.glass[aria-checked=true]{background:#ffd343!important;color:#112749}
+:lang(ru) [data-sport=jump] .heading h1{font-size:min(6.55vh,3.4vw);max-width:45vw}
+@media(max-width:720px){:lang(ru) [data-sport=jump] .heading h1{max-width:41vw;font-size:3vw}}
+@media(max-height:440px){:lang(ru) #content p{font-size:12px;line-height:1.24;margin-block:.55em}
+:lang(ru) #content .actions button{font-size:14px;padding:.46em .75em}
+:lang(ru) #content .actions{margin-top:10px}}
+@media(max-width:700px){:lang(ru) .gate-help button#assists,:lang(ru) .gate-help button#controls{font-size:11px;padding-inline:6px}
+:lang(ru) footer #start{font-size:15px;min-width:0;padding-inline:.75em}}
+
 </style>
+  
+  
   
   
   
@@ -613,6 +656,574 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   </div>
 </main>
 
+<script>
+// English source phrases, translated at the UI boundary.
+const Russian = {
+  "Winter Games": "Зимние игры",
+  "Ski Jumping": "Прыжки с трамплина",
+  "Nordheim": "Нордхейм",
+  "Sunset": "Закат",
+  "Light snow": "Лёгкий снег",
+  "Personal best": "Личный рекорд",
+  "Start event": "Начать",
+  "Assists": "Помощь",
+  "Controls": "Управление",
+  "Round 1": "1-й раунд",
+  "Speed": "Скорость",
+  "Distance": "Дальность",
+  "Push off": "Оттолкнуться",
+  "Left ski": "Левая лыжа",
+  "Right ski": "Правая лыжа",
+  "Rotate to play": "Поверните устройство",
+  "Turn your device to landscape.": "Для игры нужен горизонтальный экран.",
+  "Ride the inrun, time the take-off, balance both skis in flight and stick the telemark against 49 jumpers.": "Разгонитесь, вовремя оттолкнитесь, удержите равновесие в полёте и приземлитесь в телемарк. Вас ждут 49 соперников.",
+  "m drop ·": "м перепада ·",
+  "Two runs down a winding mountain course: the Wall, a forest traverse, the knoll, the gully and a stadium finish.": "Два спуска по извилистой трассе через Стену, лесной траверс, бугор и овраг. Финиш на стадионе.",
+  "Nordheim · Sprint 10 km · prone + standing": "Нордхейм · Спринт · лёжа и стоя",
+  "Three laps of a real 3.3 km forest trail. Pole with both arms, manage heart rate and stamina, then hit five targets at 50 m twice.": "Три круга через лес. Работайте палками и следите за пульсом. На двух рубежах поразите по пять мишеней с 50 м.",
+  "Nordheim ice track · 1.67 km · 16 curves": "Ледовая трасса · 16 виражей",
+  "Two-man bob. Sprint the 390 kg sled off the block with your brakeman, load in, then drive the rings through the labyrinth and the 360° spiral at 135 km/h.": "Вместе с разгоняющим разгоните двухместный боб, запрыгните внутрь и пройдите лабиринт и спираль на 360° со скоростью до 135 км/ч.",
+  "Nordheim ice track · head first": "Ледовая трасса · головой вперёд",
+  "Sprint bent double, dive onto the sled and ride head first, chin a hand above the ice. Steer with a shoulder and a knee.": "Разгоните сани в низкой стойке и прыгните на них головой вперёд. Держите подбородок у самого льда. Управляйте плечом и коленом.",
+  "Nordheim ice track · feet first": "Ледовая трасса · ногами вперёд",
+  "Rock on the handles, pull off, paddle the ice and lie back. Feet first and flat out: the fastest sled on the track, steered with your calves.": "Раскачайтесь на ручках, оттолкнитесь, разгребите лёд перчатками и лягте на спину. Управляйте санями голенями.",
+  "Nordheim · Winter Games": "Нордхейм · Зимние игры",
+  "Pick your event": "Выберите дисциплину",
+  "Online": "Онлайн",
+  "Soon": "Скоро",
+  "Best": "Рекорд",
+  "No result yet": "Нет результатов",
+  "Play": "Играть",
+  "Choose sport": "Выбор дисциплины",
+  "‹  Home": "‹  Главная",
+  "Green ski guides": "Подсказки для лыж",
+  "Sound volume": "Громкость",
+  "Mouse sensitivity": "Чувствительность мыши",
+  "Final round": "Финальный раунд",
+  "New event": "Новый старт",
+  "Level both skis.": "Выровняйте лыжи.",
+  "Lean": "Наклонитесь",
+  "against the crosswind.": "против бокового ветра.",
+  "I’d shorten the inrun to control distance.": "Советую укоротить разгон для контроля дальности.",
+  "Keep the full inrun for speed.": "Сохраните полный разгон для скорости.",
+  "Calm": "Штиль",
+  "Nordheim · K120 / HS140 · Bib 50": "Нордхейм · К120 / HS140 · № 50",
+  "First round": "Первый раунд",
+  "Start": "Старт",
+  "Coach": "Тренер",
+  "Gate 6 shortens the ramp by 1.5 m. Jump at least 133 m to earn 5.4 extra points.": "С ворот № 6 разгон короче на 1,5 м. Прыжок на 133 м и дальше даёт 5,4 дополнительных балла.",
+  "Top 30 advance.": "В финал проходят 30 лучших.",
+  "Round 1 ·": "1-й раунд ·",
+  "pts · Rank": "балла · Место",
+  "Push off when ready. Jump in the gold zone.": "Оттолкнитесь, когда будете готовы. Прыгайте в золотой зоне.",
+  "Use gate 7": "Ворота № 7",
+  "Use gate 6": "Ворота № 6",
+  "Coach · Gate": "Тренер · Ворота №",
+  "Final standings": "Итоги соревнования",
+  "Round 1 standings": "Итоги 1-го раунда",
+  "Nordheim · K120 / HS140 ·": "Нордхейм · К120 / HS140 ·",
+  "Top 30, ties and qualifying falls advance.": "В финал выходят 30 лучших, участники с равным результатом и прошедшие отбор после падения.",
+  "Two scored jumps. A dash means no final jump.": "В зачёт идут два прыжка. Прочерк означает, что второго прыжка не было.",
+  "Rank": "Место",
+  "Jumper": "Спортсмен",
+  "R1": "1-й",
+  "R2": "2-й",
+  "Total": "Сумма",
+  "Back": "Назад",
+  "No push": "Без толчка",
+  "You skied off the edge. Push in the gold zone.": "Вы проехали край без толчка. Отталкивайтесь в золотой зоне.",
+  "Early": "Рано",
+  "Wait for the gold zone before extending.": "Дождитесь золотой зоны и начинайте разгибаться.",
+  "Late": "Поздно",
+  "Start extending before the end of the table.": "Начинайте разгибаться до края стола отрыва.",
+  "Lower both skis earlier and hold them level for a telemark.": "Для телемарка опустите обе лыжи раньше и держите их ровно.",
+  "Lift both skis together at the yellow marks.": "Поднимите обе лыжи одновременно у жёлтых отметок.",
+  "Use smaller corrections to keep the skis steady.": "Для устойчивости делайте небольшие поправки.",
+  "The shorter start needed 133 m for compensation.": "Для компенсации с короткого разгона нужно 133 м.",
+  "Stable telemark. Hold that split through compression.": "Уверенный телемарк. Сохраняйте разножку при амортизации.",
+  "Final · Rank": "Финал · Место",
+  "Qualified · Rank": "В финале · Место",
+  "Eliminated · Rank": "Выбыли · Место",
+  "· Auto landing": "· Автопосадка",
+  "· PB": "· Рекорд",
+  "Style": "Стиль",
+  "Wind": "Ветер",
+  "Gate": "Ворота",
+  "Judge deductions · Round": "Вычеты судей · Раунд",
+  "Judge": "Судья",
+  "Flight": "Полёт",
+  "Landing": "Приземление",
+  "Outrun": "Выкат",
+  "Takeoff": "Отталкивание",
+  "· Mean wind": "· Средний ветер",
+  "Main menu": "Главное меню",
+  "Standings": "Результаты",
+  "Balance assist": "Баланс",
+  "Reduces roll and sideways drift in crosswinds.": "Уменьшает крен и снос при боковом ветре.",
+  "Early landing cue": "Ранняя подсказка",
+  "Calls Land earlier so you can lower both skis at full speed.": "Сигнал о посадке появится раньше, чтобы вы успели опустить обе лыжи.",
+  "Auto landing": "Автопосадка",
+  "Sets both skis at Land. You control the flight. The jumper brakes after the fall line.": "Игра опустит лыжи перед посадкой. Вы управляете полётом. После контрольной линии спортсмен затормозит сам.",
+  "Shows where to move each ski as the wind changes.": "Показывают, куда направить каждую лыжу при смене ветра.",
+  "Resume": "Продолжить",
+  "Conditions": "Условия",
+  "Time of day": "Время суток",
+  "Still air. Hold both skis evenly for a stable flight.": "Штиль. Держите лыжи ровно для устойчивого полёта.",
+  "A headwind adds lift. Expect crosswind from both sides as you clear the lip.": "Встречный ветер добавляет подъёмную силу. После отрыва возможны боковые порывы с обеих сторон.",
+  "A tailwind costs lift. Open further and correct for crosswind.": "Попутный ветер уменьшает подъёмную силу. Раскройтесь сильнее и компенсируйте снос.",
+  "Shifting wind. Adjust each ski separately as the gusts roll through.": "Порывистый ветер. Корректируйте каждую лыжу отдельно.",
+  "Snowfall": "Снегопад",
+  "Fast, firm snow. Press down firmly before touchdown.": "Быстрый плотный снег. Уверенно прижмите лыжи перед касанием.",
+  "Fresh snow softens the track. Bring both skis down for landing.": "Свежий снег смягчает трассу. Опустите обе лыжи перед посадкой.",
+  "Deep snow slows the run. Ease the skis down earlier with a softer touch.": "Глубокий снег замедляет разгон. Начните опускать лыжи раньше и мягче.",
+  "Done": "Готово",
+  "Settings": "Настройки",
+  "The green guides suggest a correction for each ski. When one end of the bar drops, lift that ski or ease the other down.": "Зелёные метки подсказывают, как поправить лыжи. Если один край шкалы опустился, поднимите соответствующую лыжу или опустите другую.",
+  "Drag the": "Двигайте",
+  "left and right circles": "левый и правый круги",
+  "with your thumbs. Each controls one ski. Lift a thumb to hold its last position.": "большими пальцами. Каждый круг управляет одной лыжей. Отпустите палец, чтобы сохранить положение.",
+  "Hold the": "Удерживайте",
+  "left mouse button": "левую кнопку мыши",
+  "for the left ski,": "для левой лыжи,",
+  "for the right, or": "для правой или",
+  "together. Drag in any direction. Release to hold position.": "одновременно. Двигайте мышь в любую сторону. Отпустите для фиксации.",
+  "Use": "Используйте",
+  "for the left ski and": "для левой лыжи и",
+  "for the right. Tap for fine adjustments.": "для правой. Короткие нажатия дают точную коррекцию.",
+  "Tuck.": "Группировка.",
+  "Pull both down to gain speed.": "Потяните оба стика вниз для разгона.",
+  "Take off.": "Отрыв.",
+  "Sweep both up or": "Сдвиньте оба стика вверх или",
+  "tap Jump": "нажмите «Прыжок»",
+  "press Space": "нажмите пробел",
+  "as the marker enters gold. You get one push.": "в золотой зоне. Попытка одна.",
+  "Balance.": "Баланс.",
+  "The outer rings show lift. Raise the low ski or ease the high one down to level the white bar. Lean both sticks into the crosswind to stop drifting.": "Внешние кольца показывают подъёмную силу. Поднимите низкую лыжу или опустите высокую, чтобы выровнять белую шкалу. Отклоняйте стики против ветра.",
+  "Land.": "Посадка.",
+  "Slide both thumbs down.": "Сдвиньте оба пальца вниз.",
+  "Hold S + ↓ or drag down with both mouse buttons.": "Удерживайте S и ↓ или тяните мышь вниз с обеими зажатыми кнопками.",
+  "Keep both dots below center until contact. Releasing holds the last position.": "До касания держите обе точки ниже центра. Если отпустить, положение сохранится.",
+  "Telemark.": "Телемарк.",
+  "Hold both skis low and steady through contact. The jumper splits the stance and brakes automatically after the red line.": "До касания держите лыжи ровно и низко. Спортсмен сделает разножку и затормозит за красной линией.",
+  "Aim for the": "Направляйте точки в",
+  "soft green areas": "зелёные зоны",
+  "inside the circles. Their positions shift with wind and snow.": "внутри кругов. Зоны смещаются в зависимости от ветра и снега.",
+  "Close": "Закрыть",
+  "Paused": "Пауза",
+  "Start gate": "Стартовые ворота",
+  "To beat": "На лидерство",
+  "Round": "Раунд",
+  "Enable sound": "Включить звук",
+  "Mute sound": "Выключить звук",
+  "Fly": "Летите",
+  "To lip": "До края",
+  "Tuck": "Группировка",
+  "Finish": "Финиш",
+  "Jump": "Прыжок",
+  "Land": "Посадка",
+  "Lift": "Поднять",
+  "Lower": "Опустить",
+  "Balance": "Баланс",
+  "Still air": "Штиль",
+  "Crosswind": "Боковой ветер",
+  "Hold S + ↓ together": "Держите S и ↓",
+  "Slide both thumbs down": "Оба пальца вниз",
+  "Both buttons · drag down": "Обе кнопки вниз",
+  "Preparing telemark": "Готовьтесь к телемарку",
+  "Lower the left ski": "Опустите левую лыжу",
+  "Lower the right ski": "Опустите правую лыжу",
+  "Press": "Прижмите",
+  "a little deeper": "чуть сильнее",
+  "Pull both a little lower": "Оба стика чуть ниже",
+  "Level the bar": "Выровняйте шкалу",
+  "Hold steady": "Держите ровно",
+  "Auto land": "Автопосадка",
+  "Leader · final": "Лидер финала",
+  "New leader": "Вы лидируете",
+  "So close": "Совсем близко",
+  "Fall": "Падение",
+  "Judges reviewing": "Судьи оценивают",
+  "Glide through the red line": "За красную линию",
+  "Tuck again for speed": "Снова сгруппируйтесь",
+  "Hold both skis level": "Держите лыжи ровно",
+  "Keep both skis up": "Держите лыжи вверху",
+  "Red light · wait for green": "Красный · ждите зелёного",
+  "Wind check ·": "Ветер ·",
+  "Go · Space or pull both down": "Старт · пробел или стики вниз",
+  "Go · Tap or pull both down": "Старт · нажмите или потяните вниз",
+  "Space now": "Пробел сейчас",
+  "Sweep up or tap now": "Вверх или нажмите",
+  "Push now!": "Толчок!",
+  "Aim for the gold zone": "Цельтесь в золотую зону",
+  "Hold your tuck": "Держите стойку",
+  "Pull both down to tuck": "Оба стика вниз",
+  "Late start": "Поздний старт",
+  "Giant Slalom": "Слалом-гигант",
+  "Chase view of the giant slalom course": "Вид сзади на трассу слалома-гиганта",
+  "WebGL 2 required": "Требуется WebGL 2",
+  "This course needs hardware graphics.": "Для этой трассы нужна аппаратная графика.",
+  "Play ski jumping": "Прыжки с трамплина",
+  "You": "Вы",
+  "Gold": "Золото",
+  "Silver": "Серебро",
+  "Bronze": "Бронза",
+  "Place": "Место",
+  "Fastest time": "Лучшее время",
+  "Race": "Гонка",
+  "Practice": "Тренировка",
+  "Gates": "Ворота",
+  "Run": "Заезд",
+  "GO": "СТАРТ",
+  "Too early · wait for the window": "Рано · дождитесь сигнала",
+  "Start hut · get ready": "На старте · приготовьтесь",
+  "Push both sticks up to go": "Для старта оба стика вверх",
+  "Start  ·": "Старт ·",
+  "window opens in": "до сигнала",
+  "Restart event": "Начать заново",
+  "Giant slalom": "Слалом-гигант",
+  "From the start hut the starter counts down from 10 with beeps from 5. Push both sticks up (or Space) within 5 s of the signal.": "Отсчёт с 10, звуковые сигналы с 5. В течение 5 с после сигнала сдвиньте оба стика вверх или нажмите пробел.",
+  "Two runs on a winding": "Два спуска с перепадом высот",
+  "m course. Fastest total wins.": "м. Побеждает лучший по сумме времени.",
+  "Both ski tips and boots must pass every pair of flags.": "Через каждые ворота должны пройти носки обеих лыж и оба ботинка.",
+  "The course bends, steepens and tilts. Steer into each bend early, hold your edges across side slopes and absorb the knoll. Pass close to the turning pole without skidding to build a clean-carve streak.": "Входите в поворот заранее, держите кант на косогорах и смягчайте бугры ногами. Чтобы набрать серию чистых поворотов, проходите близко к древку без заноса.",
+  "Push up to tuck, pull down to stand tall and scrub speed. Keyboard · WASD for the left ski and arrows for the right.": "Стики вверх — низкая стойка, вниз — выпрямление и торможение. WASD управляют левой лыжей, стрелки — правой.",
+  "Start run 1": "Первый заезд",
+  "· Longest air": "· В воздухе",
+  "Best streak": "Лучшая серия",
+  "· Tight gates": "· У самого флага",
+  "Practice complete": "Тренировка завершена",
+  "missed · Practice times are unranked.": "пропущено · Вне зачёта.",
+  "Try again": "Ещё раз",
+  "Disqualified": "Дисквалификация",
+  "Did not finish": "Сход",
+  "Missed gate": "Пропущены ворота",
+  "Outside the course or finish line.": "Выезд за трассу или мимо финиша.",
+  "New race": "Новая гонка",
+  "Run 1 ·": "Заезд 1 ·",
+  "Leading": "Вы лидируете",
+  "after run 1 ·": "после 1-го заезда ·",
+  "s to": "с до",
+  "the leader": "лидера",
+  "Start run 2": "Второй заезд",
+  "Combined time": "Общее время",
+  "Race again": "Ещё гонка",
+  "Pole hit": "Касание древка",
+  "Tight ·": "Впритирку ·",
+  "Clean ×": "Чисто ×",
+  "Tight line": "Впритирку",
+  "Skidding": "Занос",
+  "Split": "Отсечка",
+  "Leader": "Лидер",
+  "Air": "В воздухе",
+  "Missed": "Пропуск",
+  "Tuck ↑": "Группировка ↑",
+  "Upright": "Высокая стойка",
+  "Carving": "На кантах",
+  "Glide": "Скольжение",
+  "Lean both skis to steer": "Наклоните лыжи для поворота",
+  "Follow the green dots": "Следуйте за зелёными точками",
+  "Streak": "Серия",
+  "↓ Stand tall": "↓ Выпрямитесь",
+  "Red": "Красные",
+  "Blue": "Синие",
+  "Biathlon": "Биатлон",
+  "Chase view of the biathlon trail": "Вид сзади на биатлонную трассу",
+  "Sprint · 3 ×": "Спринт · 3 ×",
+  "Range practice": "Стрельба",
+  "Heart": "Пульс",
+  "Lap": "Круг",
+  "Left arm": "Левая рука",
+  "Right arm": "Правая рука",
+  "Autorun": "Автоход",
+  "Stamina": "Силы",
+  "Shoot": "Огонь",
+  "Reload": "Затвор",
+  "Sprint · 1.5 s intervals": "Спринт · интервал 1,5 с",
+  "Swing both arms at zero": "На нуле взмахните руками",
+  "Sprint": "Спринт",
+  "Restart": "Заново",
+  "Biathlon sprint": "Биатлон · Спринт",
+  "Three laps of": "Три круга по",
+  "km at real speed. Prone shooting after lap 1, standing after lap 2. Every miss adds a 150 m penalty loop. The 30 racers start 1.5 seconds apart and rank by elapsed time.": "км в реальном темпе. После 1-го круга стрельба лёжа, после 2-го — стоя. За каждый промах штрафной круг 150 м. Старт 30 участников с интервалом 1,5 с. Побеждает самый быстрый.",
+  "Each stick is an arm. Swing it forward and back to pole: each push adds speed, raises your heart rate and costs stamina. Leave the sticks centred and the athlete keeps a steady pace that lets stamina creep back. Swing them sideways to steer. Push the climbs; burn the tank empty and your legs go.": "Стики управляют руками. Двигайте ими вперёд и назад для толчков. Каждый толчок повышает скорость и пульс, расходуя силы. Отпустите стики, чтобы восстановить силы. Для поворота отклоняйте стики в стороны. На подъёмах берегите силы.",
+  "Arrive at the range calm: a high heart rate makes the sight wander and every heartbeat kicks it. Left stick aims the front ring onto the black disc; tap": "Перед стрельбой сбавьте темп. При высоком пульсе прицел дрожит. Левым стиком наведите кольцо на чёрную мишень. Нажмите",
+  "to cycle the bolt. Prone, only the inner 45 mm counts; standing, the whole 115 mm disc.": "для перезарядки. Лёжа нужно попасть в центральный круг 45 мм, стоя — в круг 115 мм.",
+  "· Shooting": "· Стрельба",
+  "Practice times are unranked.": "Тренировки вне зачёта.",
+  "Again": "Ещё раз",
+  "· Personal best": "· Рекорд",
+  "Back on course": "На трассу",
+  "Range out": "Уход с рубежа",
+  "Range in": "На рубеже",
+  "Range ·": "Рубеж ·",
+  "Prone · 5 shots": "Лёжа · 5 выстрелов",
+  "Standing · 5 shots": "Стоя · 5 выстрелов",
+  "penalty loop": "штрафной круг",
+  "Clean · 5 / 5": "Чисто · 5 / 5",
+  "Penalty loop ·": "Штрафной круг ·",
+  "to ski": "до финиша",
+  "Range": "Рубеж",
+  "Stadium": "Стадион",
+  "Sprint · bib": "Спринт · №",
+  "Aim": "Цельтесь",
+  "Lying down": "Ложитесь",
+  "Getting set": "Приготовьтесь",
+  "Reloading": "Перезарядка",
+  "Breathe · heart": "Дышите · пульс",
+  "Leaving the range": "Уход с рубежа",
+  "Prone": "Лёжа",
+  "Standing": "Стоя",
+  "Penalty loop": "Штрафной круг",
+  "Push": "Толчок",
+  "Climb": "Подъём",
+  "% · swing to push": "% · толкайтесь",
+  "Downhill · rest": "Спуск · отдыхайте",
+  "Stamina low · ease off": "Силы на исходе",
+  "Bobsleigh": "Бобслей",
+  "Skeleton": "Скелетон",
+  "Luge": "Санный спорт",
+  "Chase view of the": "Вид сзади на трассу",
+  "This track needs hardware graphics.": "Для этой трассы нужна аппаратная графика.",
+  "Training run": "Тренировка",
+  "Finish ·": "Финиш ·",
+  "Two-man bob, 390 kg with the crew.": "Боб-двойка, 390 кг с экипажем.",
+  "Start:": "Старт.",
+  "pilot and brakeman sprint the sled down the start ramp. Swing the two sticks forward and back, one after the other, about four steps a second: each well-timed step drives the sled. Then tap": "Пилот и разгоняющий толкают боб. Двигайте стики поочерёдно вперёд и назад, около четырёх шагов в секунду. Затем нажмите",
+  "Load": "Посадка",
+  "(or Enter): the pilot jumps in, the brakeman last. Load before the 55 m mark or the crew runs out of ramp.": "или Enter. Первым садится пилот, затем разгоняющий. Успейте до отметки 55 м.",
+  "Skeleton, head first, 115 kg with the athlete.": "Скелетон, головой вперёд. Масса со спортсменом 115 кг.",
+  "a bent-over sprint pushing the sled. Swing the two sticks forward and back, one after the other, about four steps a second, then tap": "Бегите в наклоне, толкая сани. Поочерёдно двигайте стики вперёд и назад, около четырёх шагов в секунду. Нажмите",
+  "Dive": "Прыжок",
+  "(or Enter) to land on the sled before 34 m.": "или Enter до отметки 34 м, чтобы лечь на сани.",
+  "Luge, feet first, the fastest position on the track.": "Санный спорт. Спуск ногами вперёд на спине.",
+  "pull both sticks back to rock on the start handles, then push them forward to pull off (Space). Swing them again to paddle the ice with the spiked gloves, then tap": "Потяните оба стика назад для раскачки на ручках, затем вперёд для старта (пробел). Гребите перчатками с шипами по льду, затем нажмите",
+  "Lie back": "Лечь",
+  "(or Enter) before 12 m.": "или Enter до отметки 12 м.",
+  "guide the front axle early and release before the exit": "Заранее поворачивайте переднюю ось и отпускайте тросы до выхода",
+  "hold gentle shoulder pressure and give the sled time to respond": "Плавно давите плечом и дайте саням время на поворот",
+  "tap lightly with your calves and centre the runners quickly": "Коротко нажимайте голенями и сразу выравнивайте полозья",
+  "The run:": "Трасса.",
+  "km, 16 curves and a 360° spiral. Steer the sticks sideways (A/D, ←/→):": "км, 16 виражей и спираль на 360°. Для поворота отклоняйте стики в стороны (A/D, ←/→).",
+  "Two runs, times added, against 24 sliders. Keyboard: W/S and ↑/↓ swing the arms, Space steps or pulls, Enter loads.": "Два заезда против 24 соперников. Время суммируется. W/S и ↑/↓ — взмахи, пробел — шаг или рывок, Enter — посадка.",
+  "Training": "Тренировка",
+  "· track clear": "· трасса свободна",
+  "Restart run": "Заезд заново",
+  "Crashed · DNF": "Авария · сход",
+  "Run 2 ·": "Заезд 2 ·",
+  "· Top speed": "· Макс. скорость",
+  "km/h · Peak": "км/ч · Пик",
+  "g · Start": "g · Старт",
+  "· Wall hits": "· Удары о борт",
+  "Crash": "Авария",
+  "Training runs are unranked.": "Тренировки вне зачёта.",
+  "Fastest total": "Лучшее время",
+  "Final ·": "Финал ·",
+  "Run 2": "Заезд 2",
+  "Pull!": "Рывок!",
+  "Push!": "Толчок!",
+  "Strong pull": "Сильный рывок",
+  "Pull": "Рывок",
+  "· Total": "· Сумма",
+  "Wall · −": "Борт · −",
+  "Over the lip!": "Через борт!",
+  "Thrown off!": "Вылет!",
+  "Run 2 · total counts": "Заезд 2 · по сумме",
+  "Run 1 of 2": "Заезд 1 из 2",
+  "Ready": "Готовы",
+  "Pull both sticks back, then forward": "Стики назад, затем вперёд",
+  "Swing the sticks forward and back, one after the other": "Поочерёдно двигайте стики вперёд и назад",
+  "Paddle · then": "Гребите · затем",
+  "Rock back, then pull": "Назад, затем рывок",
+  "Sprint ·": "Разгон ·",
+  "before the line": "до линии",
+  "Guide early · unwind the ropes": "Поверните заранее · отпустите тросы",
+  "Lean gently · hold the line": "Нажимайте плавно · держите линию",
+  "Quick calf pressure · release": "Коротко надавите голенями",
+  "Left hand": "Левая рука",
+  "Steer": "Руль",
+  "Right hand": "Правая рука",
+  "Headwind": "Встречный",
+  "Tailwind": "Попутный",
+  "Gusts": "Порывы",
+  "Clear": "Ясно",
+  "Heavy snow": "Сильный снег",
+  "On time": "Вовремя",
+  "Too early": "Слишком рано",
+  "Both skis were too high. Pull both down as soon as Land appears.": "Лыжи слишком высоко. Опустите их при сигнале посадки.",
+  "ski was too high. Lower both together and hold through contact.": "лыжа. Опустите обе и удерживайте до касания.",
+  "You landed tilted. Press the": "Приземление с креном. Прижмите",
+  "ski a little deeper to level the bar.": "лыжу сильнее и выровняйте шкалу.",
+  "You were still rolling. Make smaller corrections before Land.": "Оставался крен. Перед посадкой делайте меньшие поправки.",
+  "You drifted off line. Lean both sticks into the crosswind earlier.": "Вас снесло вбок. Наклоните стики против ветра раньше.",
+  "You were sliding sideways. Straighten both sticks before contact.": "Боковой снос. Перед касанием выровняйте стики.",
+  "The skis were uneven or too shallow. Pull both down together and hold.": "Лыжи неровно или слишком высоко. Потяните оба стика вниз и удерживайте.",
+  "The skis were unstable at contact. Level the bar and keep both skis parallel.": "Неустойчивое приземление. Выровняйте шкалу и держите лыжи параллельно.",
+  "Telemark": "Телемарк",
+  "Parallel": "Параллельно",
+  "Start ramp": "Разгон",
+  "Birch": "Берёза",
+  "Kessel": "Котловина",
+  "Bergkurve": "Горный вираж",
+  "Schuss": "Прямая",
+  "Labyrinth I": "Лабиринт I",
+  "Labyrinth II": "Лабиринт II",
+  "Labyrinth III": "Лабиринт III",
+  "Hairpin": "Шпилька",
+  "Long Drop": "Затяжной спуск",
+  "Spiral": "Спираль",
+  "Raven": "Ворон",
+  "Fjell": "Фьель",
+  "Omega": "Омега",
+  "Omega II": "Омега II",
+  "Lantern": "Фонарь",
+  "Finish curve": "Последний вираж",
+  "Two-man bobsleigh": "Боб-двойка",
+  "Luge singles": "Одиночные сани",
+  "DNF": "Сход",
+  "Upper rolls": "Верхние волны",
+  "The Wall": "Стена",
+  "Forest traverse": "Лесной траверс",
+  "The knoll": "Бугор",
+  "Gully": "Овраг",
+  "Meadow": "Луг",
+  "Final pitch": "Последний склон",
+  "Vs AI field": "С ботами",
+  "Opponents": "Соперники",
+  "Events": "Дисциплины",
+  "Home": "Главная",
+  "Side view of the ski jump": "Трамплин, вид сбоку",
+  "Change time of day, wind and snow": "Время суток, ветер и снег",
+  "Pause": "Пауза",
+  "Toggle fullscreen": "Полноэкранный режим",
+  "Fullscreen": "На весь экран",
+  "Style marks. Highest and lowest excluded.": "Оценки за стиль без самой высокой и самой низкой.",
+  "Day": "День",
+  "Dusk": "Сумерки",
+  "Night": "Ночь",
+  "headwind": "встречный",
+  "tailwind": "попутный",
+  "calm": "штиль",
+  "wind": "ветер",
+  "of": "из",
+  "Lean left": "Наклонитесь влево",
+  "Lean right": "Наклонитесь вправо",
+  "both": "обе",
+  "left": "левую",
+  "right": "правую",
+  "Lift left": "Левую вверх",
+  "Lift right": "Правую вверх",
+  "Lower left": "Левую вниз",
+  "Lower right": "Правую вниз",
+  "The left ski": "Слишком высоко поднята левая лыжа",
+  "The right ski": "Слишком высоко поднята правая лыжа",
+  "km/h": "км/ч",
+  "m/s": "м/с",
+  "bpm": "уд/мин",
+  "m": "м",
+  "km": "км",
+  "s": "с",
+  "pts": "б.",
+  "fps": "кадр/с",
+  "gates": "ворот",
+  "curves": "виражей",
+  "prone + standing": "лёжа и стоя",
+  "combined": "сумма",
+  "second": "второго места",
+  "early": "рано",
+  "Both tips and boots must pass inside.": "Носки лыж и ботинки должны пройти внутри ворот.",
+  "Shooting": "Стрельба",
+  "misses": "промахи",
+  "penalty loops": "штрафных круга",
+  "rounds": "патрона",
+  "round": "патрон",
+  "then": "затем",
+  "Keyboard · W/S and ↑/↓ swing the arms, A/D or ←/→ steer, Space pushes both. At the range, WASD aims, Space shoots, R reloads.": "W/S и ↑/↓ — работа руками, A/D или ←/→ — поворот, пробел — двойной толчок. На рубеже WASD — прицел, пробел — выстрел, R — перезарядка.",
+  "Let the walls carry you: each curve has a line the sled finds by itself. Steering scrubs the runners and costs time; too much and you bounce off the walls or ride over the lip.": "На виражах сани сами выходят на траекторию. Лишние движения замедляют сани и могут привести к удару о борт или вылету.",
+  "Bobsled": "Бобслей",
+  "Final": "Финал",
+  "Track": "Трасса",
+  "Ski": "Лыжи",
+  "Hold": "Стойте",
+  "Go": "Старт",
+  "HOLD": "СТОП",
+  "READY": "ГОТОВЫ",
+  "START": "СТАРТ",
+  "FINISH": "ФИНИШ",
+  "NORDHEIM": "НОРДХЕЙМ",
+  "WINTER GAMES": "ЗИМНИЕ ИГРЫ",
+  "prone": "лёжа",
+  "standing": "стоя",
+  "window": "до старта",
+  "GIANT SLALOM": "СЛАЛОМ-ГИГАНТ",
+  "SPRINT": "СПРИНТ",
+  "PRACTICE": "ТРЕНИРОВКА",
+  "RUN": "ЗАЕЗД",
+  "tuck": "группировка"
+};
+
+</script>
+<script>
+// Only display strings are localized. Event names used as IDs, timing, save data
+// and original athlete names remain independent of the selected language.
+const Language=(()=>{
+ const url=new URL(location.href),pref='nordheim.language'
+ let lang=url.searchParams.get('lang')
+ if(!['en','ru'].includes(lang))try{lang=localStorage.getItem(pref)}catch{}
+ const ru=lang==='ru'
+ document.documentElement.lang=ru?'ru':'en'
+ const escape=s=>s.replace(/[.*+?^$()|[\]\\]/g,'\\$&')
+ const pattern=ru?new RegExp('(^|[^A-Za-z])('+Object.keys(Russian).sort((a,b)=>b.length-a.length).map(escape).join('|')+')(?=$|[^A-Za-z])','g'):null
+ function t(raw){
+   if(!ru||typeof raw!=='string'||!/[A-Za-z]/.test(raw))return raw
+   if(Object.hasOwn(Russian,raw))return Russian[raw]
+   return raw.replace(/5 penalty loops/g,"5 штрафных кругов").replace(/(\d+) rounds?/g,(_,n)=>n+' '+(n==1?'патрон':n==5?'патронов':'патрона'))
+     .replace(/(\d+) left\b/g,'осталось $1')
+     .replace(/\bThe (left|right) ski was too high\./g,(_,s)=>'Слишком высоко поднята '+(s==='left'?'левая':'правая')+' лыжа.')
+     .replace(pattern,(_,prefix,key)=>prefix+Russian[key])
+ }
+ function translate(node){
+   if(node.nodeType===3){
+     const localized=node.parentElement?.closest('.tv-shots')?({P:'Л',S:'С'}[node.data]||node.data):t(node.data)
+     if(node.data!==localized)node.data=localized
+   }else if(node.nodeType===1&&!node.matches('style,script,svg,[data-language]')){
+     for(const attr of ['title','aria-label']){
+       const value=node.getAttribute(attr)
+       if(value&&value!==t(value))node.setAttribute(attr,t(value))
+     }
+     for(const child of node.childNodes)translate(child)
+   }
+ }
+ function mount(){
+   const game=document.getElementById('game')
+   const host=game.querySelector('.home')||game.querySelector('.heading .eyebrow')
+   const picker=document.createElement('select')
+   picker.dataset.language='';picker.className=host.classList.contains('home')?'language':'gate language'
+   picker.setAttribute('aria-label',ru?'Язык':'Language')
+   picker.innerHTML='<option lang="en" value="en">English</option><option lang="ru" value="ru">Русский</option>'
+   picker.value=ru?'ru':'en'
+   picker.onchange=()=>{
+     const next=new URL(location.href)
+     try{localStorage.setItem(pref,picker.value);next.searchParams.delete('lang')}
+     catch{next.searchParams.set('lang',picker.value)}
+     location.replace(next.href)
+   }
+   host.appendChild(picker)
+   if(!ru)return
+   document.title=t(document.title)
+   translate(game)
+   // Catch new result panels, text nodes, and accessibility labels. Avoid
+   // observing style changes or walking the whole game during a frame.
+   new MutationObserver(changes=>{
+     for(const change of changes){
+       if(change.type==='childList'){for(const node of change.addedNodes)translate(node)}
+       else translate(change.target)
+     }
+   }).observe(game,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title']})
+ }
+ return {t,mount,ru}
+})()
+
+</script>
 <script>
 // Metres and seconds. x = 0 at the lip, positive y points down.
 // Stick y is positive UP. This file has no dependency on the renderer or the DOM.
@@ -3294,9 +3905,9 @@ class Inrun {
     this.state=state;
     const c=this.board.getContext('2d');
     c.fillStyle='#071926';c.fillRect(0,0,512,170);
-    c.fillStyle='#b0ccdf';c.font='bold 36px Arial';c.fillText('START   /   HS 140',24,46);
+    c.fillStyle='#b0ccdf';c.font='bold 36px Arial';c.fillText(Language.t('START   /   HS 140'),24,46);
     c.fillStyle='#ffffff';c.font='bold 86px Arial';c.fillText('0'+state[0],20,137);
-    c.fillStyle=['#ff775d','#ffbd47','#76ffae'][lit];c.font='bold 67px Arial';c.fillText(state.slice(2),168,133);
+    c.fillStyle=['#ff775d','#ffbd47','#76ffae'][lit];c.font='bold 67px Arial';c.fillText(Language.t(state.slice(2)),168,133,328);
     this.display.material.map.needsUpdate=true;
   }
 }
@@ -5064,6 +5675,7 @@ Winter.register('jump','Ski Jumping',() => {
   canvas.addEventListener('webglcontextrestored',()=>{lost=false;scene.frozen=false;scheduleResize()});
 
   function setLabel(id,value){
+    value=Language.t(value);
     if($(id).textContent!==value)$(id).textContent=value;
   }
   function refreshHud(){
@@ -6026,7 +6638,7 @@ class Piste extends Alpine{
  label(text,bg){
    const c=document.createElement('canvas');c.width=512;c.height=256
    const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,512,256)
-   ctx.fillStyle='#ffffff';ctx.font='italic 900 94px Arial';ctx.textAlign='center';ctx.fillText(text,256,157,465)
+   ctx.fillStyle='#ffffff';ctx.font='italic 900 94px Arial';ctx.textAlign='center';ctx.fillText(Language.t(text),256,157,465)
    ctx.fillRect(0,218,512,9)
    const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace
    return new THREE.MeshBasicMaterial({map,side:THREE.DoubleSide})
@@ -6523,8 +7135,8 @@ class Piste extends Alpine{
        const x=this.screenCtx,[top,bottom]=text.split('|')
        x.fillStyle='#0b1a33';x.fillRect(0,0,512,256)
        x.fillStyle='#e72126';x.fillRect(0,0,512,46)
-       x.fillStyle='#fff';x.font='italic 900 32px Arial';x.textAlign='center';x.fillText('NORDHEIM  ·  GIANT SLALOM',256,34)
-       x.font='italic 900 '+(bottom?60:72)+'px Arial';x.fillText(top,256,bottom?118:160)
+       x.fillStyle='#fff';x.font='italic 900 32px Arial';x.textAlign='center';x.fillText(Language.t('NORDHEIM  ·  GIANT SLALOM'),256,34,482)
+       x.font='italic 900 '+(bottom?60:72)+'px Arial';x.fillText(Language.t(top),256,bottom?118:160,478)
        if(bottom){x.fillStyle='#ffd23f';x.font='900 84px monospace';x.fillText(bottom,256,212)}
        this.screenTex.needsUpdate=true
      }
@@ -6708,7 +7320,7 @@ Winter.register('gs','Giant Slalom',()=>{
  let hut=null
  const waiting=()=>!!hut&&r.phase==='ready'&&!paused&&!portrait
  const steady=()=>active()||waiting()
- const text=(id,value)=>{if($(id).textContent!==String(value))$(id).textContent=value}
+ const text=(id,value)=>{value=Language.t(value);if($(id).textContent!==String(value))$(id).textContent=value}
  document.querySelector('h1').textContent='Giant Slalom'
  document.querySelector('.location').innerHTML='<svg><use href="#pin"/></svg>Nordheim <i></i> '+GS.drop+' m drop · '+GATES+' gates'
  document.querySelector('.record em').textContent=''
@@ -7596,7 +8208,7 @@ const BiathleteRig=(()=>{
     for(const u of [.25,.75]){
       x.fillStyle='#ffffff';x.font='italic 900 36px Arial, sans-serif';x.fillText(team,u*1024,40,200)
       x.fillStyle='#111317';x.font='900 210px "Barlow Condensed", Arial Narrow, Arial, sans-serif';x.fillText(String(number),u*1024,250)
-      x.fillStyle='#ffd23f';x.font='italic 900 44px Arial, sans-serif';x.fillText('WINTER GAMES',u*1024,458,220)
+      x.fillStyle='#ffd23f';x.font='italic 900 44px Arial, sans-serif';x.fillText(Language.t('WINTER GAMES'),u*1024,458,220)
     }
     const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;t.wrapS=T.RepeatWrapping
     return t
@@ -8095,7 +8707,7 @@ class Trail extends Piste{
    ;[['NORDHEIM 2026','#f4f5f7','#15295a'],['WINTER GAMES','#15295a','#ffffff'],['BIATHLON SPRINT','#d42a2e','#ffffff'],['NORDHEIM','#ffd23f','#15295a']].forEach(([text,bg,fg],k)=>{
      if(!boards[k].length)return
      const c=document.createElement('canvas');c.width=512;c.height=92;const x=c.getContext('2d')
-     x.fillStyle=bg;x.fillRect(0,0,512,92);x.fillStyle=fg;x.font='italic 900 60px Arial';x.textAlign='center';x.fillText(text,256,66,480)
+     x.fillStyle=bg;x.fillRect(0,0,512,92);x.fillStyle=fg;x.font='italic 900 60px Arial';x.textAlign='center';x.fillText(Language.t(text),256,66,480)
      const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
      const m=new T.InstancedMesh(boardGeo,new T.MeshLambertMaterial({map}),boards[k].length),o=new T.Object3D()
      boards[k].forEach(([bx,by,bz,yaw,pitch],i)=>{o.position.set(bx,by,bz);o.rotation.set(0,yaw,pitch,"YXZ");o.updateMatrix();m.setMatrixAt(i,o.matrix)})
@@ -8697,7 +9309,7 @@ Winter.register('bi','Biathlon',()=>{
  const active=()=>ski()&&!paused&&!portrait
  const waiting=()=>!!hut&&r.phase==='ready'&&!paused&&!portrait
  const steady=()=>active()||waiting()
- const text=(id,value)=>{const n=$(id);if(n&&n.textContent!==String(value))n.textContent=value}
+ const text=(id,value)=>{value=Language.t(value);const n=$(id);if(n&&n.textContent!==String(value))n.textContent=value}
  document.querySelector('h1').textContent='Biathlon'
  document.querySelector('.location').innerHTML='<svg><use href="#pin"/></svg>Nordheim <i></i> Sprint · 3 × '+KM+' km · prone + standing'
  document.querySelector('.record em').textContent=''
@@ -9986,7 +10598,7 @@ class IceTrack extends Piste{
      const ctx=c.getContext('2d')
      ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,160)
      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='italic 900 108px Arial'
-     ctx.fillText(text,c.width/2,85,c.width-24)
+     ctx.fillText(Language.t(text),c.width/2,85,c.width-24)
      ctx.fillStyle='#ffd34d';ctx.fillRect(0,149,c.width,11)
      const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
      const sign=new T.Mesh(new T.PlaneGeometry(width,size),new T.MeshBasicMaterial({map:tex}))
@@ -10583,7 +11195,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
  const audio=new AlpineSound(prefs)
  let r=new ICE.Run(sport),paused=false,portrait=false,modal='',field=[],runIx=0,mine=[],practice=false
  let lastSplit='',shown=null,after=0,steel=null,rumble=null,glide=null,crowd=null,stepSide=1,waitT=0
- const text=(id,value)=>{const n=$(id);if(n&&n.textContent!==String(value))n.textContent=value}
+ const text=(id,value)=>{value=Language.t(value);const n=$(id);if(n&&n.textContent!==String(value))n.textContent=value}
  const riding=()=>['ready','push','ride','finish','crash','stopped'].includes(r.phase)
  const active=()=>riding()&&!paused&&!portrait
  const FMT=t=>ICE.format(t)
@@ -10983,6 +11595,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
 </script>
 <script>
 Winter.boot();
+Language.mount();
 
 </script>
 <!-- Barlow and Barlow Condensed

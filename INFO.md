@@ -2,6 +2,12 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## English and Russian · Local Blender updates
+
+- Choose English or Русский on the home screen or beside the title before starting any of the six events. English is the default. The browser remembers the choice independently of times, medals and game settings. Use [Russian](https://nyyse.github.io/nordheim-ski-jumping/?lang=ru) or [English](https://nyyse.github.io/nordheim-ski-jumping/?lang=en) to override it for a visit.
+- ru.js holds the Russian text. language.js handles the picker, live labels, panels, accessibility labels and changing text. Athlete names and country codes stay as entered. Checked all six briefings, live controls and the Russian jump results in Chrome, plus jump results in WebKit. Physical phone testing is still pending.
+- In the editable Windows project, save art/snow.blend, art/bob.blend or art/singles.blend after editing mesh vertices in Edit Mode. Double-click Update Blender Models.cmd, choose the scene and open Winter Games.html. The tool backs up the previous exported asset and rebuilds locally. Publishing remains separate. See Editing Blender Models.md in the local source for details. Keep backups of the scenes and avoid regenerating them after hand edits.
+
 ## Giant slalom and ski jumping · Blender athletes and ski contact
 
 - Both WebGL events now use purpose-built Blender athletes on the 19-bone rig. The alpine skier wears bib 23, mirrored goggles and buckled boots with shaped 1.93 m skis and 1.16 m race poles. The jumper wears bib 17 with a fuller suit, yellow helmet, white boots and wide 2.56 m skis. The inrun uses repeated Blender rail sections with joint plates and fixings. The ramp profile, start gates, takeoff timing and flight physics are unchanged.
