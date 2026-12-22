@@ -2,6 +2,13 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Joint deformation · Biathlon, ski jumping and all three sled events
+
+- Reweighted the Blender suits around the hips, knees and elbows and extended the glove cuffs. Both bobsleigh crew members use the revised suit.
+- Smoothed sleeve and wrist rotation during biathlon pole strokes and rifle transitions, opened the jumping tuck for hand clearance and blended the sled grips through boarding and luge paddling. Alpine retains its existing pole alignment.
+- Run node sport-joints.cjs after packaging to sample the tuck, prone and standing transitions, jumping and sled starts. Add a filename prefix for seven close-up previews. Run node joint-sweep.cjs for alpine.
+- The local Blender updater now supports biathlete.blend as option 4. The editable scenes and exporter remain in the local project.
+
 ## Joint deformation · Deep tuck and pole grips
 
 - The pelvis now follows both thighs and the spine. New Blender weights blend the suit over the hips and keep the bib above the fold in both ski events. A slightly more open alpine tuck and wider pole angle clear the elbows without changing race physics.
