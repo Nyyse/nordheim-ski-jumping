@@ -1,12 +1,24 @@
 # Nordheim Winter Games · Project handoff
 
-[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
+[Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
-## Nordheim Ice Arena · Short track
+## Skater rebuild and long-track speed skating
+
+Short Track now accepts alternating taps anywhere on the left and right pads. Faster alternating taps build speed up to the drive limit. Both corner targets still require a sustained lean. A and Right Arrow alternate pushes, A and Left Arrow together hold the corner.
+
+Speed Skating uses the same rig in a larger indoor oval. Choose 500, 1,000 or 1,500 m against one opponent or practice alone. Start a slide at the bottom centre of one pad. Swipe up and outward to its green target, then repeat on the opposite pad. Look for the glowing rim to help time the next push. A regular rhythm around two pushes per second helps more than rapid flicks. Keyboard controls use the same timing with A and Right Arrow. Hold the targets in corners. The computer handles lane changes and yielding. English and Russian, the shared wallet, a separate equipment shop and personal records under nordheim.ss.v1 are supported.
+
+The 400 m lane plan uses 112 m straights and bends measured at 26 and 30 m, based on [ISU Speed Skating Sports Rules, track option 2](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isudamcontainer/CMS/Corporate-Site/Governance/Isu-Regulations/2026-Speed-Skating-Sports-Rules-20260514-FINAL-as-of-12-June-2026--1--1780932044-4787.pdf). The 1,000 and 1,500 m starts are staggered with no exchange on their first partial straight. The game simplifies lane discipline and officiating for a single paired race.
+
+The Blender source rink.py creates NordheimArena.blend and rink-model.js. The Racer mesh has 2,324 weighted vertices and 16 deform bones. Its Blender vertex groups drive a skinned mesh in the game. Runtime inverse kinematics place the knees, skates and elbows. The Long track collection is hidden by default so the two arenas can be inspected separately. Both crowd layouts follow the exact seating rows exported from Blender. Distant spectators use lighter geometry.
+
+After packaging run node short-test.cjs, node long-test.cjs, node short-browser.cjs chromium webkit and node long-browser.cjs chromium webkit. Browser tests check real input events before accelerating the races. Long-track tests include cadence, lane-plan length and crossover separation. Phone performance and thumb ergonomics still need device testing. Curling remains planned.
+
+## Original Nordheim Ice Arena · Short track
 
 Choose 500, 1,000 or 1,500 m. Practice alone or race a heat, semifinal and final. Five skaters start the shorter races, seven start the 1,500 m. The top two advance over 500 and 1,000 m, the top three over 1,500 m. A classified last round pays once through the shared wallet. The shop has skates, a suit and a helmet. The timer bar shows remaining energy. Personal bests are local under nordheim.st.v1.
 
-Wait for the gun. Alternate outward and downward flicks on the straights, returning the sticks to centre. Aim for about three pushes per second. Move both sticks sideways to change line. Hold both green targets to lean through turns. On keyboard alternate A and Right Arrow, then hold A and Left Arrow through the bends. Drafting saves energy. Avoid a second false start or repeatedly charging into an occupied lane.
+Wait for the gun. Alternate taps on the straights. Move both sticks sideways to change line. Hold both green targets to lean through turns. On keyboard alternate A and Right Arrow, then hold A and Left Arrow through the bends. Drafting saves energy. Avoid a second false start or repeatedly charging into an occupied lane.
 
 The rink uses a 60 × 30 m sheet with 28.85 m straights, an 8 m inner radius, 8.5 m measurement radius and seven blocks in each bend. The 111.12 m reference lap gives 4½, 9 and 13½ laps. See the [ISU technical rules and track diagrams](https://isu-d8g8b4b7ece7aphs.a03.azurefd.net/isuproduction/uploads/images/isustatutes/documents/2024_Special_Regulations_Technical_Rules_Short_Track.pdf) and [records for pace calibration](https://www.isu-skating.com/en/show-time/short-track-world-and-olympic-records/).
 
@@ -14,7 +26,7 @@ This is an abbreviated tournament with newly drawn opponents. There is one fixed
 
 The editable project uses rink.py in Blender to generate NordheimArena.blend and rink-model.js. The script is the mesh source. Running it rebuilds both files. rink.js adds planar reflections, cut marks, moving spectators, branding and two-segment inverse kinematics. short.js owns race physics and skate.js owns inputs, UI and audio. Run node short-test.cjs and, after packaging, node short-browser.cjs chromium webkit. The first test covers active skater separation, finish times, false starts and lapping. Browser tests accelerate the races after checking touch and keyboard inputs. Real phone performance remains to be checked.
 
-Curling is next, then long-track speed skating. Reuse the venue assets and ice renderer with separate ice markings for curling and a larger oval for long track.
+Long-track speed skating is now playable. The indoor arena can also support a future curling sheet.
 
 ## Gate alignment and race atmosphere
 
