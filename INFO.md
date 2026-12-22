@@ -2,6 +2,27 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Biathlon formats and mobile update
+
+[Sprint](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Pursuit](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi&format=pursuit) · [Individual](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi&format=individual) · [Mass Start](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi&format=mass)
+
+The formats follow the senior men's distances, shooting sequences, start types and miss penalties in the [IBU Event and Competition Rules](https://assets.ctfassets.net/cz0vl36hcq0x/7mkQn1kQTB7VzlUZHAcuec/c8897efcf14ccded0f82af3513c6e5ef/ECR_Rules_2026_cap03.pdf). Each range visit requires five shots, with a manual bolt cycle between them. P means prone and S means standing.
+
+| Race | Distance | Laps | Shooting | Start | Per miss |
+| --- | --- | --- | --- | --- | --- |
+| Sprint | 10 km | 3 | P S | Interval | 150 m loop |
+| Pursuit | 12.5 km | 5 | P P S S | Previous Sprint gaps | 150 m loop |
+| Individual | 20 km | 5 | P S P S | Interval | 60 seconds |
+| Mass Start | 15 km | 5 | P P S S | 30 together | 150 m loop |
+
+- The game uses 12 starters in the interval races and carries all 12 through to Pursuit. Tap the 15 s button in Sprint or Individual to select the usual 30 s interval. Ranking in these races uses elapsed time including penalties. The Mass Start first shooting lane matches the bib. Later visits and Pursuit allocate lanes in arrival order.
+- Finish a Sprint on the same browser to seed Pursuit. The latest completed ranked Sprint replaces the previous qualifier. Gaps round to whole seconds. Racers over four minutes back start at four minutes with the full deficit retained for scoring. Earlier starters are already racing when the player's countdown ends. For head-to-head finishes the simulation uses unrounded crossing times. There is no jury, photo-finish camera or automatic removal of lapped athletes.
+- The old 1.2 km loop has been replaced with full-distance trails. Actual distance varies slightly with the chosen mat. Best times now use separate format records. Previous short-course records stay in storage. Equipment remains shared across biathlon formats. Range practice uses short approaches.
+- The sight filters stick velocity and drift. Pulse and breathing advance continuously as heart rate changes. Touch down on the left half and move from that point to aim. The 3D view stops redrawing while the scope covers it.
+- Mobile HUDs are smaller across sports. Use the expand icon on the event menu. Unsupported browsers offer install instructions. On iPhone, open in Safari and use Share → Add to Home Screen, then launch from that icon. The installed app requests fullscreen. During visible gameplay the game requests a screen wake lock where supported and releases it on pause or finish. OS power restrictions may override the request.
+- Audio prioritizes ski contact and starts the output on the first interaction. Recording decoding is staggered. The standalone game still contains its audio for offline use.
+- Local checks include biathlon-test.cjs, bi-browser.cjs, bi-formats-browser.cjs and mobile-race-test.cjs. The last two simulate wake-lock responses in browser tests. Real-device sleep, browser chrome and audio latency require phone testing.
+
 ## Weight Update
 
 [Downhill](https://nyyse.github.io/nordheim-ski-jumping/?sport=dh) · [Super-G](https://nyyse.github.io/nordheim-ski-jumping/?sport=sg) · [Slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=sl) · [Giant Slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs)

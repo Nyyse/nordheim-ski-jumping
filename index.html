@@ -564,6 +564,56 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .home-modes button{height:30px}
 }
 
+.bi-formats{display:flex;align-items:center;gap:5px;pointer-events:auto;margin-top:6px;flex-wrap:wrap;max-width:90vw}
+.bi-formats>*{border:1px solid #fff5;text-decoration:none;border-radius:9px;padding:.55em .8em;background:#0c2548e6;color:white;font:700 clamp(14px,2vh,20px) Barlow,Arial,sans-serif;text-shadow:none}
+.bi-formats button{color:#ffda65;border-style:dashed}
+.bi-formats [aria-current=page]{background:#ffda54;color:#0c2446}
+#game[data-sport=bi] .tv-shots{display:grid;grid-template-columns:repeat(2,max-content);gap:4px}
+#game[data-sport=bi] .tv-shots span{gap:5px}
+#game[data-sport=bi] .tv-shots i{width:10px;height:10px}
+@media (pointer:coarse), (max-height:600px){
+ :root{--stick:clamp(70px,20vh,110px);--btn:clamp(31px,7.5vh,39px);--top:3.4vh;--pad:2.7vw}
+ .stick span{font-size:10px;letter-spacing:.06em}
+ .tools{gap:7px}
+ .tools .circle::after{content:"";position:absolute;inset:-5px}
+ #game .stats{gap:1.2em}
+ #game .stats strong,#game .record strong{font-size:clamp(19px,4.5vh,32px)}
+ #game .stats small,#game .record small{font-size:10px}
+ .heading h1{font-size:min(8.2vh,6vw)}
+ .heading .location,.heading .eyebrow{font-size:12px}
+ #game .events{margin-top:1.7vh;gap:5px;max-width:78vw}
+ #game .events a,#game .kit-button,.bi-formats>*{font-size:clamp(11px,2.5vh,14px);padding-inline:.78em}
+ .bi-formats{max-width:91vw;margin-top:3px}
+ #game .instruction{font-size:12px}
+ #game #action{font-size:clamp(16px,4vh,22px)}
+ #game #hint{font-size:11px;margin-top:1px}
+ #game .callout,#game .toast,#game .split{scale:.8}
+ #game .callout,#game .toast{transform-origin:0 0}
+ #game .ice-tv,#game .tv{scale:.78;transform-origin:top left}
+ #game .ice-g{scale:.78;transform-origin:top left}
+ #game .ice-map,#game[data-sport=bi] .mon{scale:.78;transform-origin:top right;top:calc(env(safe-area-inset-top) + 48px)}
+ #game[data-sport=bi] .prof{width:min(24vw,235px)}
+ #game[data-sport=bi] .range-btn{min-height:44px;font-size:14px}
+ #game .weather{font-size:12px}
+ #game footer .primary{font-size:clamp(16px,4vh,23px);min-height:39px}
+ #game footer .glass{font-size:13px}
+ #game #panel{padding:16px 19px;border-radius:16px}
+ #game #panel h2{font-size:clamp(24px,6vh,36px)}
+ #game #panel p{font-size:14px;line-height:1.32}
+ #game #panel .actions button{font-size:15px}
+ .home-card h2{font-size:clamp(21px,4.2vh,30px)}
+}
+
+#game[data-sport=bi] .prof span{font:700 clamp(10px,1.55vh,13px)/1.2 Barlow,sans-serif;letter-spacing:.02em}
+@media (pointer:coarse),(max-height:600px){
+ #game[data-sport=bi] .prof{width:clamp(150px,25vw,226px)}
+ #game[data-sport=bi] .range-btn{width:88px;height:58px;border-radius:15px}
+ #game[data-sport=bi] .range-btn b{font-size:16px}
+ #game[data-sport=bi] .range-btn.fire{bottom:calc(env(safe-area-inset-bottom) + 91px)}
+ #game[data-sport=bi] .range-btn.bolt{right:calc(env(safe-area-inset-right) + 92px);bottom:calc(env(safe-area-inset-bottom) + 20px)}
+ #game[data-sport=bi] .tv-sub{max-width:32vw;font-size:12px}
+}
+
 </style>
   
   
@@ -695,6 +745,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 <script>
 // English source phrases, translated at the UI boundary.
 const Russian = {
+ "Pursuit":"Преследование","Individual":"Индивидуальная гонка","Mass Start":"Масс-старт",
+ "Sprint, Pursuit, Individual and Mass Start. Pace your climbs and settle your aim at 50 m.":"Спринт, преследование, индивидуальная гонка и масс-старт. Распределяйте силы на подъёмах и стреляйте с 50 м.",
+
  "Weight Update":"Обновление физики","Downhill":"Скоростной спуск","Super-G":"Супергигант","Slalom":"Слалом",
  "Two runs through the Wall, forest traverse and stadium.":"Два заезда через стену, лесной траверс и стадион.",
  "Two technical runs. Switch edges quickly through hairpins and vertical combinations.":"Два технических заезда. Быстро меняйте канты в шпильках и вертикальных связках.",
@@ -3250,22 +3303,52 @@ class AlpineSound {
     this.phase='gate';
     this.last=[0,0];
     this.voices=new Set();
-    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
-    if(Offline) this.load(new Offline(2,1,44100));
+    this.pending=new Set()
+    const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext
+    if(Offline)try{this.load(new Offline(2,1,44100))}catch{}
+    // Open the output on the first user gesture, before the race countdown.
+    const prime=()=>{this.wake();if(this.ctx){
+      window.removeEventListener('pointerdown',prime,true)
+      window.removeEventListener('keydown',prime,true)
+    }}
+    window.addEventListener('pointerdown',prime,{capture:true,passive:true})
+    window.addEventListener('keydown',prime,true)
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&this.ctx)this.wake()})
   }
   load(context) {
-    this.loading=true;
-    for(const [key,data] of Object.entries(Recordings)){
-      const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
-      context.decodeAudioData(bytes.buffer,b=>{this.samples[key]=b},()=>{this.loading=false});
+    // Decode contact first. Yield between compressed clips instead of expanding
+    // every byte with a callback on the input thread.
+    const clips=['ski','crust','stadium','pass','cheer']
+    const next=()=>{
+      const key=clips.shift()
+      if(!key)return
+      if(!this.samples[key]&&!this.pending.has(key)){
+        this.pending.add(key)
+        const failed=()=>{
+          this.pending.delete(key)
+          if(this.ctx&&context!==this.ctx)this.load(this.ctx)
+        }
+        try{
+          const data=Recordings[key]
+          let bytes
+          if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(data)
+          else{
+            const binary=atob(data);bytes=new Uint8Array(binary.length)
+            for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i)
+          }
+          context.decodeAudioData(bytes.buffer,b=>{this.samples[key]=b;this.pending.delete(key)},failed)?.catch(()=>{})
+        }catch{failed()}
+      }
+      if(clips.length)setTimeout(next,8)
     }
+    next()
   }
   wake(){
     const Context=window.AudioContext||window.webkitAudioContext;
     if(!Context||this.config.muted)return;
     if(!this.ctx){
-      const c=this.ctx=new Context();
-      if(!this.loading)this.load(c);
+      const c=this.ctx=new Context({latencyHint:"interactive"});
+      this.load(c);
       const limiter=c.createDynamicsCompressor();
       limiter.threshold.value=-15;
       limiter.ratio.value=4;
@@ -3273,7 +3356,7 @@ class AlpineSound {
       limiter.attack.value=.004;
       this.master=c.createGain();this.master.gain.value=0;
       this.master.connect(limiter).connect(c.destination);
-      const noise=c.createBuffer(1,c.sampleRate*17,c.sampleRate),a=noise.getChannelData(0);
+      const noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate),a=noise.getChannelData(0);
       let low=0;
       for(let i=0;i<a.length;i++){
         const n=Math.random()*2-1;low+=.09*(n-low);a[i]=low*.9+n*.11;
@@ -5292,6 +5375,7 @@ const Winter=(()=>{
  function register(id,label,mount){events.set(id,{label,mount})}
  const link=key=>{
    const url=new URL(location.href)
+   url.searchParams.delete('format')
    if(key)url.searchParams.set('sport',key);else url.searchParams.delete('sport')
    return url.href
  }
@@ -5306,8 +5390,8 @@ const Winter=(()=>{
      best:()=>{const p=read('nordheim.gs.v2'),m=p.medals||{};return (p.best&&typeof GS!=='undefined'?GS.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
      art:'<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 90C40 70 30 50 70 40S120 20 160 0V90Z" fill="#e8f1ff"/><path d="M14 88C50 70 36 52 74 42S118 22 150 6" stroke="#9fb7de" stroke-width="2" stroke-dasharray="5 5" fill="none"/><g stroke-width="3"><path d="M40 72v-12m6 12V60" stroke="#e72126"/><path d="M84 46V34m6 12V34" stroke="#0458d5"/><path d="M118 28V18m5 10V18" stroke="#e72126"/></g><g transform="translate(60 60) rotate(-24)"><path d="M-10 6 12 6M-8 10 14 10" stroke="#ffb400" stroke-width="2.5" stroke-linecap="round"/><path d="M0 4 4-8" stroke="#e8402a" stroke-width="7" stroke-linecap="round"/><circle cx="5" cy="-13" r="3.6" fill="#e8402a"/></g></svg>'}
 ,
-   bi:{place:'Nordheim · Sprint 10 km · prone + standing',text:'Three laps of a real 3.3 km forest trail. Pole with both arms, manage heart rate and stamina, then hit five targets at 50 m twice.',
-     best:()=>{const p=read('nordheim.bi.v1'),m=p.medals||{};return (p.best&&typeof BI!=='undefined'?BI.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
+   bi:{place:'Nordheim · 10 / 12.5 / 15 / 20 km',text:'Sprint, Pursuit, Individual and Mass Start. Pace your climbs and settle your aim at 50 m.',
+     best:()=>{const p=read('nordheim.bi.sprint.v2'),m=p.medals||{};return (p.best&&typeof BI!=='undefined'?BI.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
      art:'<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 90V62C30 52 52 66 84 56S136 40 160 46V90Z" fill="#e8f1ff"/><g fill="#2c5a66"><path d="M8 58 14 40 20 58Z"/><path d="M140 46 147 24 154 46Z"/><path d="M126 50 132 34 138 50Z"/></g><rect x="92" y="14" width="56" height="16" rx="2" fill="#f4f5f7" stroke="#5d4635" stroke-width="2"/><g fill="#121418"><circle cx="100" cy="22" r="4"/><circle cx="110" cy="22" r="4"/><circle cx="120" cy="22" r="4"/><circle cx="130" cy="22" r="4"/><circle cx="140" cy="22" r="4"/></g><g transform="translate(52 50)"><path d="M-16 14 18 8M-14 18 20 12" stroke="#ffb400" stroke-width="2.5" stroke-linecap="round"/><path d="M0 8 4-8" stroke="#e8402a" stroke-width="7" stroke-linecap="round"/><circle cx="5" cy="-13" r="3.6" fill="#e8402a"/><path d="M-6-6 14-14" stroke="#3b2418" stroke-width="3"/><path d="M8-4-10 16M2-2 18 16" stroke="#1d2b4a" stroke-width="1.5"/></g></svg>'},
    bob:{place:'Nordheim ice track · 1.70 km · 16 curves',text:'Two-man bob. Sprint the 390 kg sled off the block with your brakeman, load in, then drive the rings through the labyrinth and the 360° spiral at 135 km/h.',
      best:()=>{const p=read('nordheim.bob.v1'),m=p.medals||{};return (p.best&&typeof ICE!=='undefined'?ICE.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
@@ -5372,6 +5456,53 @@ const Winter=(()=>{
    }
    requestAnimationFrame(fall)
  }
+ async function fullscreen(){
+   const root=document.documentElement
+   try{
+     if(document.fullscreenElement||document.webkitFullscreenElement){
+       await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+       return
+     }
+     const request=root.requestFullscreen||root.webkitRequestFullscreen
+     if(request&&document.fullscreenEnabled!==false){
+       await request.call(root,{navigationUI:'hide'})
+       return
+     }
+   }catch{}
+   const dialog=document.createElement('dialog');dialog.className='locker'
+   const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+   const ru=Language.ru
+   const text=ios?(ru?'В Safari нажмите «Поделиться» → «На экран Домой». Откройте игру с новой иконки.':'In Safari, tap Share → Add to Home Screen. Open the game from its new icon.'):(ru?'В меню браузера выберите «Установить приложение» или «Добавить на главный экран». Запустите игру с иконки.':'Open your browser menu and choose Install app or Add to Home screen. Launch the game from its icon.')
+   dialog.innerHTML='<h2>'+ (ru?'Полный экран':'Fullscreen')+'</h2><p>'+text+'</p><button class="primary">OK</button>'
+   dialog.querySelector('button').onclick=()=>dialog.close()
+   dialog.onclose=()=>dialog.remove();document.body.appendChild(dialog);dialog.showModal()
+ }
+ function keepAwake(game){
+   if(!navigator.wakeLock)return
+   let lock,pending=false
+   const active=()=>!document.hidden&&['racing','inrun','flight','out','landing'].includes(game.dataset.phase)&&$('overlay').hidden
+   async function update(){
+     if(!active()){
+       if(lock){const old=lock;lock=null;old.release().catch(()=>{})}
+       return
+     }
+     if(lock||pending)return
+     pending=true
+     try{
+       const token=await navigator.wakeLock.request('screen')
+       if(!active()){await token.release();return}
+       lock=token
+       token.addEventListener('release',()=>{if(lock===token)lock=null},{once:true})
+     }catch{}finally{pending=false}
+   }
+   const observer=new MutationObserver(update)
+   observer.observe(game,{attributes:true,attributeFilter:['data-phase']})
+   observer.observe($('overlay'),{attributes:true,attributeFilter:['hidden']})
+   document.addEventListener('visibilitychange',update)
+   window.addEventListener('pageshow',update)
+   document.addEventListener('pointerup',update,{passive:true})
+   update()
+ }
  function boot(){
    if(!events.has(params.get('sport')))return home()
    const id=params.get('sport')
@@ -5383,15 +5514,18 @@ const Winter=(()=>{
    Equipment.mount(nav)
    for(const [key,item] of events){
      if(key===id)continue
-     const url=new URL(location.href);url.searchParams.set('sport',key)
+     const url=new URL(link(key))
      const a=document.createElement('a');a.href=url.href;a.className='glass'
      a.textContent=item.label+'  ›';nav.appendChild(a)
    }
    document.querySelector('.heading').appendChild(nav)
    document.title='Nordheim · '+event.label
    event.mount()
+   const installed=matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone
+   $('full').hidden=!!installed&&!document.fullscreenElement
+   keepAwake($('game'))
  }
- return {register,boot,Clock,keyset,controls,measure,meter,$}
+ return {register,boot,fullscreen,Clock,keyset,controls,measure,meter,$}
 })()
 
 </script>
@@ -5615,19 +5749,14 @@ Winter.register('jump','Ski Jumping',() => {
     $('precip').setAttribute('href',prefs.snow?'#snow':'#sun');
     $('conditions').disabled=run.phase!=='gate';
     sticks.forEach(s=>s.ideal.hidden=!prefs.guide);
-    $('full').hidden=!document.fullscreenEnabled;
+
   }
   function mute(){
     prefs.muted=!prefs.muted;
     if(!prefs.muted&&prefs.volume===0)prefs.volume=72;
     audio.wake();save();updateMenu();
   }
-  async function full(){
-    try{
-      if(document.fullscreenElement)await document.exitFullscreen();
-      else if(document.fullscreenEnabled) await document.documentElement.requestFullscreen();
-    }catch{ $('full').hidden=true; }
-  }
+  const full=Winter.fullscreen;
   function escape(){
     if(rotate)return;
     if(menu==='assists'&&assistOrigin)show(assistOrigin);
@@ -7638,8 +7767,7 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
  $('pauseBtn').onclick=pause;$('close').onclick=hide
  function speaker(){$('speaker').setAttribute('href',prefs.muted?'#muted':'#audio')}
  $('mute').onclick=()=>{prefs.muted=!prefs.muted;audio.wake();speaker();save()};speaker()
- $('full').hidden=!document.fullscreenEnabled
- $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+ $('full').onclick=Winter.fullscreen
  function pointer(e){
    const f=pads.get(e.pointerId);if(!f||!steady())return
    const s=r.skis[f.i]
@@ -7795,11 +7923,20 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
 
 </script>
 <script>
-// Biathlon sprint simulation. Distances in metres, time in real seconds:
+// Biathlon simulation. Distances in metres, time in real seconds:
 // what you see moves at the speed shown and the race clock is the real clock.
-// A real-shaped 1.2 km stadium lap (~45 m of climbing, grades to 14 %),
+// Each format uses its own full-distance trail,
 // a 30-lane range at 50 m and a 150 m penalty loop beside it.
-const BI=(()=>{
+function biathlonCourse(key='sprint'){
+ const events={
+   sprint:{name:'Sprint',km:10,order:'PS',field:12},
+   pursuit:{name:'Pursuit',km:12.5,order:'PPSS',field:12},
+   individual:{name:'Individual',km:20,order:'PSPS',field:12},
+   mass:{name:'Mass Start',km:15,order:'PPSS',field:30}
+ }
+ if(!Object.hasOwn(events,key))key='sprint'
+ const event=events[key],laps=event.order.length+1,interval=key==='sprint'||key==='individual'
+ const standing=bout=>event.order[bout]==='S'
  const {sin,cos,abs,hypot,exp,atan2,PI,sqrt,min,max,floor}=Math
  const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(v,h))
  const smooth=t=>t*t*(3-2*t)
@@ -7874,7 +8011,8 @@ const BI=(()=>{
  // through the forest and back into the stadium from the west.
  const LAP_PTS=[[0,0],[110,0],[175,-35],[198,-105],[162,-168],[95,-188],[40,-152],[-10,-178],[-60,-232],
    [-140,-228],[-212,-188],[-286,-146],[-306,-72],[-258,-16],[-160,0],[-70,0]]
- const LAP_LEN=1200
+ // Range approach and departure replace 270 m of the main straight.
+ const LAP_LEN=(event.km*1000-(laps-1)*16)/laps
  const scale=(()=>{
    const probe=new Path('probe',LAP_PTS,()=>0,()=>4,true)
    return LAP_LEN/probe.length
@@ -7883,8 +8021,9 @@ const BI=(()=>{
  const L=LAP.length
  // Elevation: the stadium is level. A long climb out, the steep wall (~13 %),
  // a fast curving descent, a short sharp hill and the run back in.
- const profile=keyed([[0,0],[150,0],[310,12],[370,13],[525,30],[575,31],[730,11],[805,20],[840,20],[995,0],[L+1,0]])
- const width=keyed([[0,8],[130,8],[190,4.6],[960,4.6],[1010,8],[L+1,8]])
+ const ratio=L/1200
+ const profile=keyed([[0,0],[150,0],[310,12],[370,13],[525,30],[560,31],[709,14],[785,23],[805,23],[1010,0],[1201,0]].map(([x,y])=>[x*ratio,y*ratio]))
+ const width=keyed([[0,8],[130,8],[190,4.6],[L-285,4.6],[L-230,8],[L+1,8]])
  for(let i=0;i<LAP.H.length;i++){LAP.H[i]=profile(i);LAP.W[i]=width(i)}
  // Stadium layout. The straight runs along +x at z≈0; the range lies north.
  const LANES=30,LANE0=-130,LANE_W=2.75,MAT_Z=24,TARGET_Z=MAT_Z+50
@@ -7913,10 +8052,10 @@ const BI=(()=>{
    return new Path('exit',[[x,MAT_Z],[x+3,MAT_Z-5],[x+11,18],[J[0]-24,J[1]],[J[0]-7,J[1]],J],flat,s=>3)
  }
  const OUT=(()=>{const p=LAP.place(JOIN);return new Path('out',[J,[J[0]+5,J[1]],[J[0]+18,J[1]-7],[p.x-14,p.z+1.5],[p.x-4,p.z-4*sin(LAP.heading(JOIN))],[p.x,p.z]],flat,s=>3.5)})()
- const SPLITS=[420,830]
+ const SPLITS=[.35,.69].map(f=>Math.round(L*f/10)*10)
  const SHOTS=5,PRONE=22.5,STANDING=57.5,SPACING=145,PLATE=[-2,-1,0,1,2].map(i=>i*SPACING)
  // Physiology and skiing. An elite holds ~320 W; a pole push adds a burst.
- const BODY={mass:76,mu:.028,cda:.5,tuck:.28,auto:342,vo2:400,threshold:350,hrRest:62,hrMax:192,force:240,stroke:150}
+ const BODY={mass:76,mu:.028,cda:.53,tuck:.415,auto:342,vo2:400,threshold:350,hrRest:62,hrMax:192,force:240,stroke:150}
  const format=cs=>{cs=max(0,floor(cs));const h=floor(cs/360000),m=floor(cs/6000)%60,s=floor(cs/100)%60,c=cs%100;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')+'.'+String(c).padStart(2,'0')}
  class Run{
   constructor(bib=1,practice=false){
@@ -7930,6 +8069,8 @@ const BI=(()=>{
   start(){if(this.phase==='ready'){this.phase='ski';this.speed=2.5}}
   // Range practice: a short run-in before each range and to the finish.
   get runIn(){return BRANCH-250}
+  get standing(){return standing(this.bout)}
+  get score(){return this.t+(this.startGap||0)+(this.added||0)}
   get skiing(){return this.phase==='ski'}
   // Real time everywhere (kept for callers that scale effects by it).
   get compress(){return 1}
@@ -7954,7 +8095,7 @@ const BI=(()=>{
    this.push+=BODY.stroke*q*n*fit
    // Every push costs: more as the heart rate climbs past threshold.
    const strain=1+clamp((this.hr-168)/20,0,1.5)
-   this.stamina=max(0,this.stamina-.0042*n*q*strain)
+   this.stamina=max(0,this.stamina-.0019*n*q*strain)
    this.strokes+=n;this.lastStroke=this.clock
   }
   // Physiology in race time: heart rate follows power, stamina drains above
@@ -7964,12 +8105,12 @@ const BI=(()=>{
    const target=BODY.hrRest+(BODY.hrMax-BODY.hrRest)*clamp(.12+.86*intensity)+(this.phase==='shoot'?-30:0)
    const tau=target>this.hr?16:this.phase==='shoot'?22:30
    this.hr+=(min(BODY.hrMax+3,target)-this.hr)*(1-exp(-dt/tau))
-   this.cap=clamp(1-.0006*this.t,.55,1)
+   this.cap=clamp(1-.0006*this.t/ratio,.55,1)
    const over=max(0,p-BODY.threshold)/BODY.threshold
    const drain=.00006+.002*over*over+.0006*over
    // Steady autorun is aerobic: stamina creeps back while you don't push.
    const easy=this.phase!=='ski'||this.clock-this.lastStroke>1.5
-   const rest=easy?.0011*(this.tuck>.5?1.6:1):0
+   const rest=easy?.0021*(this.tuck>.5?1.6:1):0
    this.stamina=clamp(this.stamina-drain*dt+rest*dt*(this.stamina<this.cap?1:0),0,this.cap)
   }
   step(wall){
@@ -8004,7 +8145,7 @@ const BI=(()=>{
    this.speed=clamp(this.speed+accel*dt,.6,24)
    // Steering: sticks swung sideways turn; centred sticks let autorun follow the trail.
    // Keep the chosen line. Follow curvature without steering back to the middle.
-   const correction=P===LAP&&this.lap<3?smooth(clamp((this.s-BRANCH+28)/28)):0
+   const correction=P===LAP&&this.lap<laps?smooth(clamp((this.s-BRANCH+28)/28)):0
    const follow=this.speed*k/max(.5,1-k*this.d)
    const want=follow+this.steer*1.1-2.8*this.yaw-.22*correction*this.d
    this.turn+=(want-this.turn)*(1-exp(-dt*5.6/(1+.035*this.speed)))
@@ -8013,7 +8154,7 @@ const BI=(()=>{
    // Keep tips and poles inside the barriers and funnel onto the shooting mat.
    const funnel=P.id==='range'?smooth(clamp((P.length-this.s)/15))*(1-.62*smooth(clamp(this.s/30))):
      P.id==='exit'?.45*smooth(clamp(this.s/10)):1
-   const approachLimit=P===LAP&&this.lap<3?2+5*smooth(clamp((BRANCH-this.s)/24)):Infinity
+   const approachLimit=P===LAP&&this.lap<laps?2+5*smooth(clamp((BRANCH-this.s)/24)):Infinity
    const edge=min(approachLimit,half-(P===LAP?1:.65))*funnel
    this.d=clamp(this.d+dt*this.speed*sin(this.yaw),-edge,edge)
    if(abs(this.d)>=edge&&this.d*this.yaw>0)this.yaw*=exp(-dt*10)
@@ -8025,14 +8166,14 @@ const BI=(()=>{
    this.y=P.height(this.s)
    if(P===LAP){
      for(const at of SPLITS)if(prev<at&&this.s>=at){const i=(this.lap-1)*SPLITS.length+SPLITS.indexOf(at);this.split(i,dt,(this.s-at)/max(1e-6,this.s-prev))}
-     if(this.lap<3&&prev<BRANCH&&this.s>=BRANCH){this.lane=this.assignedLane??(this.player?this.lane||8+floor(this.bib*7)%14:floor(this.bib*11)%LANES);this.switch(approach(this.lane),this.s-BRANCH);this.emit({type:'range',bout:this.bout})}
-     else if(this.lap===3&&this.s>=L){
+     if(this.lap<laps&&prev<BRANCH&&this.s>=BRANCH){this.lane=this.selectLane?.(this.bout,this.t)??this.lanes?.[this.bout]??this.assignedLane??(this.player?this.lane||8+floor(this.bib*7)%14:floor(this.bib*11)%LANES);this.switch(approach(this.lane),this.s-BRANCH);this.emit({type:'range',bout:this.bout})}
+     else if(this.lap===laps&&this.s>=L){
        const over=(this.s-L)/max(1e-6,this.s-prev)
        this.t-=dt*over;this.phase='finish';this.split(99,0,0);this.emit({type:'finish',time:this.t})
      }
    }else if(this.s>=P.length){
      const extra=this.s-P.length
-     if(P.id==='range'){this.s=P.length;this.d=this.yaw=this.turn=0;this.hits=[0,0,0,0,0];this.aim={x:-SPACING*2+(this.bout?-60:-40),y:(this.bout?90:55),vx:0,vy:0};this.wander=null;this.phase='setup';this.setup=0;this.speed=0;this.arrive=this.t;this.emit({type:'arrive',bout:this.bout});this.split(10+this.bout,0,0)}
+     if(P.id==='range'){this.s=P.length;this.d=this.yaw=this.turn=0;this.hits=[0,0,0,0,0];this.aim={x:-SPACING*2+(this.standing?-60:-40),y:(this.standing?90:55),vx:0,vy:0};this.wander=null;this.phase='setup';this.setup=0;this.speed=0;this.arrive=this.t;this.emit({type:'arrive',bout:this.bout});this.split(10+this.bout,0,0)}
      else if(P.id==='exit'||P===PEN_PATH){
        if(P===PEN_PATH)this.penLeft--
        if(this.penLeft>0){this.switch(PEN_PATH,extra);this.emit({type:'loop',left:this.penLeft})}
@@ -8041,7 +8182,7 @@ const BI=(()=>{
    }
   }
   split(i,dt,frac){
-   const t=Math.floor((this.t-dt*frac)*100)
+   const t=Math.round((this.score-dt*frac)*10)*10
    this.splits.push([i,t]);this.emit({type:'split',index:i,time:t})
   }
   switch(path,s){this.path=path;this.s=s;this.d=clamp(this.d,-2,2)}
@@ -8050,9 +8191,13 @@ const BI=(()=>{
    const dt=wall
    this.t+=dt;this.rangeTime+=dt
    this.body(dt,40)
+   // Integrate phase. Multiplying a changing pulse by the entire race
+   // time made the reticle jump most on later visits to the range.
+   this.pulse=((this.pulse||0)+dt*this.hr/60)%1
+   this.breathPhase=((this.breathPhase||0)+dt/(3.6+1.8*(1-clamp((this.hr-70)/110))))%1
    if(this.phase==='setup'){
      this.setup+=dt
-     if(this.setup>=(this.bout===0?4.2:3.2)){
+     if(this.setup>=(!this.standing?4.2:3.2)){
        this.phase='shoot';this.chambered=true;this.fired=0;this.hits=[0,0,0,0,0];this.shots=[]
        this.wander=null
        this.wind=(this.windSeed=(this.windSeed||this.bib*1.7)+1.3,7*sin(this.windSeed*3.1))
@@ -8065,14 +8210,24 @@ const BI=(()=>{
    // Unpredictable wander on top of the rhythmic sway: muscle tremor and
    // posture creep, so the sight never settles into a pattern you can time.
    const h=clamp((this.hr-70)/110),w=this.wander||(this.wander={x:0,y:0})
-   const sig=(this.bout===1?30:9)*(.35+h)*(1.3-.3*this.stamina)
+   const sig=(this.standing?30:9)*(.35+h)*(1.3-.3*this.stamina)
    const n=()=>{let a=0;for(let i=0;i<4;i++)a+=Math.random();return (a-2)*1.73}
-   w.x+=(-w.x*1.1*dt+sig*Math.sqrt(dt)*n());w.y+=(-w.y*1.1*dt+sig*Math.sqrt(dt)*n())
+   // Muscle drift has a continuous velocity. Never add white noise directly to the reticle.
+   for(const axis of ['x','y']){
+     const v='v'+axis
+     w[v]=(w[v]||0)*exp(-dt*6)+sig*3.2*sqrt(dt)*n()
+     w[axis]+=(w[v]-1.3*w[axis])*dt
+   }
    // The player's left stick moves the rifle; the body adds sway. A 3.5 kg
    // rifle has inertia: the sight eases into a move and drifts to a stop.
-   const k=this.sticks[0],stand=this.bout===1
-   const rate=stand?100:76,ease=1-exp(-dt/(stand?.2:.26))
-   this.aim.vx=(this.aim.vx||0)+(k.x*rate-(this.aim.vx||0))*ease;this.aim.vy=(this.aim.vy||0)+(k.y*rate-(this.aim.vy||0))*ease
+   const k=this.sticks[0],stand=this.standing
+   const length=hypot(k.x,k.y),u=clamp((length-.035)/.965)
+   const rate=(stand?152:136)*u*(.44+.56*u)/max(.001,length)
+   const ease=1-exp(-dt/(u?.105:.058))
+   for(const a of ['x','y']){
+     const v='v'+a
+     this.aim[v]=((this.aim[v]||0)*(1-ease)+k[a]*rate*ease)
+   }
    this.aim.x+=this.aim.vx*dt;this.aim.y+=this.aim.vy*dt
    this.aim.x=clamp(this.aim.x,-420,420);this.aim.y=clamp(this.aim.y,-300,300)
    if(this.fired>=SHOTS&&this.bolt<=0){
@@ -8083,11 +8238,11 @@ const BI=(()=>{
   // Natural sway of the muzzle, in millimetres at 50 m: a slow drift from
   // posture, the breathing cycle and a kick on every heartbeat.
   sway(time=this.clock){
-   const stand=this.bout===1,h=clamp((this.hr-70)/110),fatigue=1-this.stamina
+   const stand=this.standing,h=clamp((this.hr-70)/110),fatigue=1-this.stamina
    // Slow and heavy: a body leaning into a sling, not a hand tremor.
    const A=(this.kit?.sway||1)*(stand?8+30*h+9*fatigue:2.5+10*h+3.5*fatigue)
-   const breath=sin(time*2*PI/(3.6+1.8*(1-h)))
-   const beat=(time*this.hr/60)%1,kick=exp(-beat*7)*(stand?3.2:1.6)*(.5+h)
+   const breath=sin(2*PI*(this.breathPhase??time/(3.6+1.8*(1-h))))
+   const beat=this.pulse??(time*this.hr/60)%1,kick=(.5-.5*cos(2*PI*min(1,beat/.42)))*(stand?3.2:1.6)*(.5+h)
    return {
      x:A*(.62*sin(time*.72+this.bib)+.38*sin(time*1.65+2.1)*.7)+.3*kick+(this.wander?.x||0),
      y:A*(.55*sin(time*.95+1)+.3*sin(time*2.1))+A*.45*breath+kick+this.recoil+(this.wander?.y||0)
@@ -8102,7 +8257,7 @@ const BI=(()=>{
   fire(rand=Math.random){
    if(this.phase!=='shoot'||this.fired>=SHOTS)return null
    if(!this.chambered||this.bolt>0){this.emit({type:'dry'});return null}
-   const stand=this.bout===1,radius=stand?STANDING:PRONE,p=this.point()
+   const stand=this.standing,radius=stand?STANDING:PRONE,p=this.point()
    const g=()=>{let a=0;for(let i=0;i<4;i++)a+=rand();return (a-2)*1.22}
    // Rifle and ammunition group (~13 mm at 50 m) plus the wind drift.
    // ...and the trigger pull itself, which nerves and a racing heart spoil.
@@ -8119,10 +8274,12 @@ const BI=(()=>{
   }
   depart(){
    const hits=this.hits.reduce((a,b)=>a+b,0),miss=SHOTS-hits
-   this.misses+=miss;this.penalty+=miss;this.penLeft=miss
+   this.misses+=miss;if(key==='individual'){this.added=(this.added||0)+60*miss;this.penLeft=0}
+   else{this.penalty+=miss;this.penLeft=miss}
    this.results=(this.results||[]);this.results.push(miss)
    this.emit({type:'leave',bout:this.bout,miss})
    this.split(15+this.bout,0,0)
+   this.releaseLane?.(this.bout,this.t)
    this.phase='ski';this.speed=1.5;this.leave=0;this.bout++
    this.switch(exit(this.lane),0);this.d=0;this.yaw=0
   }
@@ -8140,13 +8297,13 @@ const BI=(()=>{
    ['Samuelsson','SWE'],['Strand','NOR'],['Perrot','FRA'],['Nawrath','GER'],['Giacomel','ITA'],['Leitner','AUT'],['Kazakov','KAZ'],
    ['Ozaki','JPN'],['Klemencic','SLO'],['Trsan','SLO'],['Iliev','BUL'],['Dale','NOR'],['Jacquelin','FRA'],['Christiansen','NOR'],['Ponsiluoma','SWE']]
  // Race each bib once at 10 Hz. Reuse its timed route for both playback and results.
- function rival(i,luck=0,rand=Math.random,lane=i){
-   const bib=i<17?i+1:i+2,run=new Run(bib),form=i/NATIONS.length+luck*.12
-   run.assignedLane=lane;run.quiet=true;run.start()
-   const routes=[],samples=[],shots=[],base=1.14-.218*form
+ function rival(i,luck=0,rand=Math.random,lane=i,entry={}){
+   const bib=entry.bib??(i<17?i+1:i+2),run=new Run(bib),form=i/NATIONS.length+luck*.12
+   run.lanes=entry.lanes;run.assignedLane=lane;run.quiet=true;run.start()
+   const routes=[],samples=[],shots=[],entries=[],base=1.14-.218*form
    let last=null,next=0
-   while(run.phase!=='finish'&&run.t<1200){
-     if(last!==run.path){routes.push(run.path);last=run.path}
+   while(run.phase!=='finish'&&run.t<7200){
+     if(last!==run.path){if(run.path.id==='range')entries.push(run.t);routes.push(run.path);last=run.path}
      samples.push(routes.length-1,run.s,run.speed,run.tuck,run.bout,run.setup,run.leave||0,run.phase==='ski'?0:run.phase==='setup'?1:2,run.recoil)
      if(run.phase==='ski'){
        run.pace=base+.055*sin(run.t*.16+i)+.025*cos(run.t*.037+2*i)
@@ -8155,8 +8312,8 @@ const BI=(()=>{
      }else{
        run.range(.1)
        if(run.phase==='shoot'&&run.fired<5&&run.t>=next){
-         const target=run.fired,hit=rand()<(run.bout?.86-.14*form:.93-.12*form)
-         run.hits[target]=hit?1:0;run.fired++;run.recoil=run.bout?26:14
+         const target=run.fired,hit=rand()<(run.standing?.86-.14*form:.93-.12*form)
+         run.hits[target]=hit?1:0;run.fired++;run.recoil=run.standing?26:14
          shots.push({t:run.t,bout:run.bout,target,hit})
          next=run.t+3.2+form+rand()*1.6
        }
@@ -8166,19 +8323,91 @@ const BI=(()=>{
    const data=new Float32Array(samples),time=run.splits.at(-1)[1],state=new Run(bib)
    state.lane=lane
    function at(t){
-     if(t<0||t*100>=time)return null
+     if(t<0||t>=time/100-(run.added||0))return null
      const n=min(floor(t*10),data.length/9-1),a=n*9,b=a+9<data.length&&data[a]===data[a+9]?a+9:a
-     const read=j=>data[a+j]+(data[b+j]-data[a+j])*(t*10-n)
+     const read=j=>data[a+j]+(data[b+j]-data[a+j])*clamp(t*10-n)
      state.path=routes[data[a]];state.s=read(1);state.speed=read(2);state.tuck=read(3)
      state.lap=1+data[a+4];state.bout=data[a+4];state.setup=read(5);state.leave=read(6)
+     const stop=state.path.id==='exit'?state.bout-1:state.bout
+     state.lane=entry.lanes?.[stop]??lane
+     if(entry.lanes&&(state.path.id==='range'||state.path.id==='exit')){
+       const replacement=lanePath(state.path.id,state.lane)
+       state.s*=replacement.length/state.path.length
+       state.path=replacement
+     }
      state.phase=['ski','setup','shoot'][data[a+7]];state.recoil=read(8)
      return state
    }
-   return {bib,lane,name:NATIONS[i][0],nation:NATIONS[i][1],miss:run.results,time,marks:run.splits,shots,at,delay:(bib-18)*1.5}
+   return {bib,lane,entries,index:i,lanes:entry.lanes,elapsed:run.t,name:NATIONS[i][0],nation:NATIONS[i][1],miss:run.results,time,marks:run.splits,shots,at,delay:entry.delay??(bib-18)*15}
  }
- return {Run,Path,LAP,L,PEN_PATH,OUT,approach,exit,J,PEN,LANES,LANE_W,laneX,MAT_Z,TARGET_Z,BRANCH,JOIN,SPLITS,SHOTS,PRONE,STANDING,SPACING,PLATE,BODY,NATIONS,
+ const lanePaths=new Map()
+ function lanePath(id,lane){
+   const code=id+lane
+   if(!lanePaths.has(code))lanePaths.set(code,(id==='range'?approach:exit)(lane))
+   return lanePaths.get(code)
+ }
+ // Allocate by order of arrival at the range entrance. Reuse a mat only
+ // after its occupant leaves. Keep the same assignment for the whole visit.
+ function allocate(field,player){
+   if(interval)return
+   const arrivals=field.flatMap(f=>f.entries.map((at,bout)=>({
+     at:at+f.delay,until:f.marks.find(m=>m[0]===15+bout)[1]/100+f.delay+2,
+     bout,athlete:f
+   }))).sort((a,b)=>a.at-b.at||a.athlete.bib-b.athlete.bib)
+   const select=()=>{
+     const free=Array(LANES).fill(-Infinity)
+     for(const row of arrivals){
+       const {athlete,bout,at,until}=row
+       const mat=key==='mass'&&!bout?athlete.bib-1:free.findIndex(t=>t<=at)
+       const lane=mat<0?free.indexOf(Math.min(...free)):mat
+       athlete.lanes[bout]=lane
+       free[lane]=until
+     }
+   }
+   select()
+   player.selectLane=(bout,at)=>{
+     arrivals.push({athlete:player,bout,at,until:Infinity})
+     arrivals.sort((a,b)=>a.at-b.at||a.athlete.bib-b.athlete.bib)
+     select()
+     return player.lanes[bout]
+   }
+   player.releaseLane=(bout,t)=>{
+     const assigned=arrivals.find(a=>a.athlete===player&&a.bout===bout)
+     if(assigned){assigned.until=t+2;select()}
+   }
+ }
+ // Scores are in hundredths. Delay is relative to the player's start in seconds.
+ function startList(spacing=15,qualifier=[],rand=Math.random){
+   let entries
+   if(key==='pursuit'){
+     if(!Array.isArray(qualifier)||qualifier.length!==events.sprint.field||
+        !qualifier.every((q,i)=>q&&Number.isInteger(q.index)&&q.index>=-1&&q.index<NATIONS.length&&
+         Number.isFinite(q.time)&&q.time>0&&(!i||qualifier[i-1].time<=q.time))||
+        !qualifier.some(q=>q.index===-1)||new Set(qualifier.map(q=>q.index)).size!==qualifier.length)return null
+     entries=qualifier.map(({index,time})=>({index,gap:Math.round((time-qualifier[0].time)/100)}))
+   }else{
+     const pool=NATIONS.map((_,i)=>i)
+     for(let i=pool.length-1;i>0;i--){
+       const j=floor(rand()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]
+     }
+     pool.length=event.field-1
+     pool.splice(interval?5:1,0,-1)
+     entries=pool.map((index,i)=>({index,gap:interval?spacing*i:0}))
+   }
+   const player=entries.find(e=>e.index===-1)
+   for(const [i,e] of entries.entries()){
+     e.bib=i+1
+     e.delay=key==='pursuit'?min(240,e.gap)-min(240,player.gap):e.gap-player.gap
+     e.offset=key==='pursuit'?e.gap:0
+     e.lanes=Array.from(event.order,p=>interval?i+(p==='S'?15:0):i)
+   }
+   return {player,others:entries.filter(e=>e!==player)}
+ }
+ return {allocate,startList,key,event,events,interval,laps,standing,ratio,Run,Path,LAP,L,PEN_PATH,OUT,approach,exit,J,PEN,LANES,LANE_W,laneX,MAT_Z,TARGET_Z,BRANCH,JOIN,SPLITS,SHOTS,PRONE,STANDING,SPACING,PLATE,BODY,NATIONS,
    rival,between,format,clamp,keyed,profile,scale}
-})()
+}
+const BI=biathlonCourse(typeof location==='undefined'?'sprint':new URLSearchParams(location.search).get('format'))
+BI.create=biathlonCourse
 if(typeof module!=='undefined')module.exports=BI
 
 </script>
@@ -8706,7 +8935,7 @@ class Trail extends Piste{
   Object.assign(this.key.shadow.camera,{left:-this.shadowSpan,right:this.shadowSpan,top:this.shadowSpan,bottom:-this.shadowSpan,far:260})
   this.key.shadow.camera.updateProjectionMatrix();this.key.shadow.normalBias=.04
  // The biathlete replaces the ski jumper the base renderer builds.
-  this.world.remove(this.rider);this.rider=new BiathleteRig(18)
+  this.world.remove(this.rider);this.rider=new BiathleteRig(BI.playerBib||6)
   Equipment.paint(this.rider.sides[0].ski);Equipment.paint(this.rider.rifle)
   this.frame=new T.Group();this.world.add(this.frame);this.frame.add(this.rider)
   this.contact=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:this.halo,color:0x1d2850,transparent:true,opacity:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}))
@@ -8819,10 +9048,10 @@ class Trail extends Piste{
  // hide the seams between resolutions.
  // Sample the actual two triangles in a terrain cell, including at tile seams.
  surfaceY(x,z){
-   const tx=Math.floor((x+1000)/64),tz=Math.floor((z+960)/64)
+   const tx=Math.floor((x-this.bounds.x0)/64),tz=Math.floor((z+960)/64)
    const tile=this.tiles.get(tx+','+tz)
    if(!tile)return this.groundAt(x,z).y
-   const {n,h}=tile,u=((x+1000)/64-tx)*n,v=((z+960)/64-tz)*n
+   const {n,h}=tile,u=((x-this.bounds.x0)/64-tx)*n,v=((z+960)/64-tz)*n
    const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,k=i*(n+1)+j
    return a+b<=1?h[k]*(1-a-b)+a*h[k+n+1]+b*h[k+1]:
      h[k+n+2]*(a+b-1)+(1-a)*h[k+1]+(1-b)*h[k+n+1]
@@ -8849,7 +9078,7 @@ class Trail extends Piste{
        outgoingLight*=1.-lane*((ribs-.5)*.26+.09*mark*near*worn);
        outgoingLight*=mix(vec3(1.),vec3(.95,.97,1.02),lane);
      }`})
-   const tile=64,x0=-1000,x1=856,z0=-960,z1=800
+   const tile=64,x0=BI.L>3000?-1256:-1000,x1=856,z0=-960,z1=800
    this.bounds={x0,x1,z0,z1}
    const fine=this.mobile?16:24,merge=new Map(),stone=new T.Color(0x8f8aa0),white=new T.Color(1,1,1)
    for(let tx=x0;tx<x1;tx+=tile)for(let tz=z0;tz<z1;tz+=tile){
@@ -8936,7 +9165,7 @@ class Trail extends Piste{
  // packed on the climbs, flags waving, a few rows deep behind the boards.
  makeTrackside(){
    const T=THREE,b=this.batches,box=this.box,L=BI.LAP,fans=this.crowdGeo
-   const zones=[[160,330,.75],[370,575,1],[720,860,.85],[935,995,.55]]
+   const zones=[[160,330,.75],[370,575,1],[720,860,.85],[935,995,.55]].map(([a,b,v])=>[a*BI.ratio,b*BI.ratio,v])
    const dens=s=>{for(const [a,c,v] of zones)if(s>=a&&s<=c)return v*Math.min(1,(s-a)/18,(c-s)/18);return 0}
    this.crowdAt=dens
    const flagSpots=[],boards=[[],[],[],[]]
@@ -8969,7 +9198,7 @@ class Trail extends Piste{
    }
    // Ad boards: printed panels, lit like the rest of the scene.
    const boardGeo=new T.BoxGeometry(4.02,.72,.04)
-   ;[['NORDHEIM 2026','#f4f5f7','#15295a'],['WINTER GAMES','#15295a','#ffffff'],['BIATHLON SPRINT','#d42a2e','#ffffff'],['NORDHEIM','#ffd23f','#15295a']].forEach(([text,bg,fg],k)=>{
+   ;[['NORDHEIM 2026','#f4f5f7','#15295a'],['WINTER GAMES','#15295a','#ffffff'],[Language.t(BI.event.name).toUpperCase(),'#d42a2e','#ffffff'],['NORDHEIM','#ffd23f','#15295a']].forEach(([text,bg,fg],k)=>{
      if(!boards[k].length)return
      const c=document.createElement('canvas');c.width=512;c.height=92;const x=c.getContext('2d')
      x.fillStyle=bg;x.fillRect(0,0,512,92);x.fillStyle=fg;x.font='italic 900 60px Arial';x.textAlign='center';x.fillText(Language.t(text),256,66,480)
@@ -9105,12 +9334,12 @@ class Trail extends Piste{
    this.glass=new T.BoxGeometry();this.glass.userData.material=new T.MeshBasicMaterial({color:0xffb45e});this.glass.userData.noShadow=true
    for(let i=0;i<9;i++)this.house(b,-260+i*14,-66-(i%2)*4,0,.9,[0x7a5236,0x8c3b2e,0x3d5a7a][i%3])
    this.put(b,box,60,7,-40,14,8,.6,0x111a2a);this.put(b,box,60,3,-40.4,.6,6,.6,0x2b3346)
-   this.screen=new T.Mesh(new T.PlaneGeometry(13,7.2),this.label('NORDHEIM  /  SPRINT','#163964'));this.screen.position.set(60,7,-39.6);this.world.add(this.screen)
+   this.screen=new T.Mesh(new T.PlaneGeometry(13,7.2),this.label('NORDHEIM  /  '+Language.t(BI.event.name).toUpperCase(),'#163964'));this.screen.position.set(60,7,-39.6);this.world.add(this.screen)
  }
  // A single reusable skeleton writes the visible racers into shared draw calls.
  buildField(){
    const T=THREE
-   this.limit=this.mobile?9:14
+   this.limit=BI.key==="mass"?29:this.mobile?7:11
    this.model=new Biathlete(1);this.rig=new T.Group();this.rig.add(this.model)
    this.parts=[];this.bibs=new Map()
    this.hitPlates=new T.InstancedMesh(new T.PlaneGeometry(.123,.123),new T.MeshBasicMaterial({color:0xf4f5f7,side:T.DoubleSide}),150)
@@ -9132,8 +9361,14 @@ class Trail extends Piste{
    for(const bib of this.bibs.values())bib.visible=false
    for(const {batch} of this.parts)batch.count=0
    for(const f of overview?[]:r.field||[]){
-     const a=f.at(clock-f.delay)
+     const waiting=BI.key==='mass'&&clock<0
+     const a=f.at(waiting?0:clock-f.delay)
+     if(waiting&&a)a.speed=0
      if(!a)continue
+     if(BI.key==='mass'&&a.lap===1&&a.path===BI.LAP&&a.s<70){
+       a.grid=1-Jump.ease(a.s/70)
+       a.s-=Math.floor((f.bib-1)/3)*3.4*a.grid
+     }else a.grid=0
      const P=a.path,p=P.place(a.s),distance=Math.hypot(p.x-eye.x,p.z-eye.z)
      if(distance>110)continue
      if(a.phase==='shoot'){
@@ -9146,7 +9381,7 @@ class Trail extends Piste{
      if(this.camera.getWorldDirection(this.lookDir||(this.lookDir=new T.Vector3())).dot(new T.Vector3(p.x-eye.x,0,p.z-eye.z)) < -3)continue
      const width=P===BI.LAP?2.5:P===BI.PEN_PATH?.86:0
      const space=width?Math.min(1,a.s/10,(P.length-a.s)/10):0
-     let d=((f.bib*7)%5-2)*width*.48*space
+     let d=((f.bib*7)%5-2)*width*.48*space*(1-a.grid)+((f.bib-1)%3-1)*2.8*a.grid
      if(width&&P===r.path&&Math.abs(a.s-r.s)<15){
        const away=d>=r.d?1:-1
        d+=away*Math.max(0,1.72-Math.abs(d-r.d))*Jump.ease((15-Math.abs(a.s-r.s))/10)
@@ -9229,9 +9464,9 @@ class Trail extends Piste{
     return a.clone().addScaledVector(dir,x).addScaledVector(pv,h)
   }
   // Shooting blend: 0 skiing, 1 in position.
-  const leaving=(r.leave||0)/(r.bout===0?2.4:1.6)
-  const setting=r.phase==='setup'?Jump.ease(r.setup/(r.bout===0?3.4:2.4)):r.phase==='shoot'?1-Jump.ease(leaving/.75):0
-  const prone=r.bout===0,stand=setting*(prone?0:1),lie=setting*(prone?1:0)
+  const leaving=(r.leave||0)/(!r.standing?2.4:1.6)
+  const setting=r.phase==='setup'?Jump.ease(r.setup/(!r.standing?3.4:2.4)):r.phase==='shoot'?1-Jump.ease(leaving/.75):0
+  const prone=!r.standing,stand=setting*(prone?0:1),lie=setting*(prone?1:0)
   const ski=r.phase==='ski',k=ski?r.tuck:0,glide=(1-k)*(ski?Jump.ease(r.speed/2):0)
   const stow=Jump.ease(setting/.38),aim=Jump.ease((setting-.24)/.76)
   // Smoothed, so the posture eases between flats and climbs instead of
@@ -9498,7 +9733,7 @@ class Trail extends Piste{
      let off,look
      if(set){
        // Over the shoulder toward the targets.
-       const prone=r.bout===0
+       const prone=!r.standing
        off=new T.Vector3(1.35,prone?1.18:2.12,prone?-3.7:-3.5)
        look=new T.Vector3(at.x,prone?.45:1.38,at.z+5)
      }else{
@@ -9552,12 +9787,7 @@ class Trail extends Piste{
 
 </script>
 <script>
-// Biathlon sprint: 3 laps of a real-shaped 1.2 km stadium lap, prone after
-// lap 1 and standing after lap 2, a 150 m penalty loop for every miss. All in
-// real time at real speeds. Each stick is one arm: swing it forward and back
-// to pole, swing sideways to steer, or leave it centred and the athlete keeps
-// a steady pace on autorun. At the range the left stick aims, and the right
-// side has Shoot and Reload (cycle the bolt) as on a real rifle.
+// Full-distance biathlon. One stick per arm, left stick to aim at the range.
 Winter.register('bi','Biathlon',()=>{
  const {$,Clock,controls}=Winter,game=$('game'),canvas=$('scene')
  const clock=new Clock(),meter=Winter.meter(game),sticks=controls(),keys=new Set(),pads=new Map()
@@ -9568,21 +9798,42 @@ Winter.register('bi','Biathlon',()=>{
    $('content').innerHTML='<h2>WebGL 2 required</h2><p>This course needs hardware graphics.</p><a href="?sport=jump">Play ski jumping</a>'
    return
  }
+ const {key,event,laps}=BI
+ const lang=(en,ru)=>Language.ru?ru:en
+ const sprintKey='nordheim.bi.qualifier.v2'
+ let qualified=[]
+ try{qualified=JSON.parse(localStorage.getItem(sprintKey))||[]}catch{}
+ const grid=BI.startList(15,qualified)
+ const BIB=grid?.player.bib||1
+ BI.playerBib=BIB
  const view=new Trail(canvas,ctx)
- const prefs={volume:68,muted:false},store='nordheim.bi.v1'
+ const prefs={volume:68,muted:false},store='nordheim.bi.'+key+'.v2'
  try{Object.assign(prefs,JSON.parse(localStorage.getItem(store)))}catch{}
  const save=()=>{try{localStorage.setItem(store,JSON.stringify(prefs))}catch{}}
  const audio=new AlpineSound(prefs)
  let r=new BI.Run(),paused=false,portrait=false,modal='',hut=null,field=[],shown=null,contact,crowd=null
  let kickAt=0,kickSide=1,lastSplit='',shownHits=[0,0,0,0,0],puffs=[]
- const BIB=18,KM=(BI.L/1000).toFixed(1)
+ let spacing=prefs.spacing===30?30:15
+ const link=id=>{const url=new URL(location.href);url.searchParams.set('format',id);return url.href}
+ const title=Language.t(event.name)
+ const order=Array.from(event.order,p=>Language.t(p==='P'?'Prone':'Standing')).join(' · ')
+ const lead=()=>BI.interval?spacing+' '+lang('s intervals','с между стартами'):key==='mass'?lang('Simultaneous start','Общий старт'):grid?'#'+BIB+' · +'+Math.min(240,grid.player.gap)+' '+lang('s','с'):lang('Finish a Sprint first','Сначала завершите спринт')
  const ski=()=>['ski','setup','shoot'].includes(r.phase)
  const active=()=>ski()&&!paused&&!portrait
  const waiting=()=>!!hut&&r.phase==='ready'&&!paused&&!portrait
  const steady=()=>active()||waiting()
  const text=(id,value)=>{value=Language.t(value);const n=$(id);if(n&&n.textContent!==String(value))n.textContent=value}
  document.querySelector('h1').textContent='Biathlon'
- document.querySelector('.location').innerHTML='<svg><use href="#pin"/></svg>Nordheim <i></i> Sprint · 3 × '+KM+' km · prone + standing'
+ const loc=document.querySelector('.location')
+ loc.innerHTML='<svg><use href="#pin"/></svg>'+title+' · '+event.km+' km · '+event.field+' '+lang('racers','участников')
+ const formats=document.createElement('div');formats.className='bi-formats'
+ formats.innerHTML=Object.entries(BI.events).map(([id,f])=>'<a href="'+link(id)+'" aria-current="'+(key===id?'page':'false')+'">'+Language.t(f.name)+'</a>').join('')
+ if(BI.interval){
+   const toggle=document.createElement('button')
+   const update=()=>{toggle.textContent=lead();toggle.title=lang('Switch between 15 and 30 seconds','Интервал 15 или 30 секунд')}
+   toggle.onclick=()=>{prefs.spacing=spacing=spacing===15?30:15;save();update()};update();formats.appendChild(toggle)
+ }else formats.insertAdjacentHTML('beforeend','<span>'+lead()+'</span>')
+ document.querySelector('.heading').appendChild(formats)
  document.querySelector('.record em').textContent=''
  $('start').lastChild.textContent=' Race'
  text('assists','Range practice')
@@ -9667,14 +9918,23 @@ Winter.register('bi','Biathlon',()=>{
  }
  function start(practice){
    if(portrait)return
-   audio.wake();r=new BI.Run(BIB,practice);r.player=true;r.kit=Equipment.kit;r.lane=8+Math.floor(Math.random()*14)
+   if(!practice&&!grid){location.href=link('sprint');return}
+   audio.wake();r=new BI.Run(BIB,practice);r.player=true;r.kit=Equipment.kit;r.lane=10
+   const draw=BI.startList(spacing,qualified)
+   if(!practice){r.startGap=draw.player.offset;r.lanes=draw.player.lanes}
    if(practice){r.s=r.runIn}
-   field=practice?[]:BI.NATIONS.map((_,i)=>BI.rival(i,(Math.random()-.5)*2,Math.random,i>=r.lane?i+1:i))
-   // Mix pace groups through the starting order so faster racers can catch slower ones.
-   for(let i=field.length-1;i>0;i--){
-     const j=Math.floor(Math.random()*(i+1)),a=field[i],b=field[j]
-     ;[a.delay,b.delay]=[b.delay,a.delay]
+   field=[]
+   // Build one playback at a time during the count-in. Never stall the first input.
+   const owner=r,pending=practice?[]:draw.others
+   function prepare(){
+     if(owner!==r||!pending.length)return
+     const e=pending.shift(),f=BI.rival(e.index,Math.random()*2-1,Math.random,e.lanes[0],e)
+     f.offset=e.offset*100
+     field.push(f)
+     if(pending.length)setTimeout(prepare,0)
+     else BI.allocate(field,r)
    }
+   setTimeout(prepare,0)
    r.field=field;r.countdown=-10
    game.dataset.phase='racing';shown=null;clear();hide();lastSplit='';shownHits=[0,0,0,0,0]
    hut={t:-10};document.activeElement?.blur()
@@ -9684,16 +9944,19 @@ Winter.register('bi','Biathlon',()=>{
    const n=Math.ceil(-hut.t)
    r.countdown=Math.min(0,hut.t)
    // Interval start: the clock runs from the signal whether or not you go.
+   if(hut.t>=0&&!r.practice&&field.length<event.field-1){hut.t=0;return}
    if(hut.t>=0){hut=null;r.start();clock.reset();return}
    text('action',n>0?String(n):'GO');$('action').style.color=n<=5?'#ffd23f':'white'
-   text('hint',n>5?(r.practice?'Range practice':'Sprint · 1.5 s intervals'):'Swing both arms at zero')
+   text('hint',n>5?(r.practice?'Range practice':lead()):'Swing both arms at zero')
    hud()
  }
  function pause(){
-   if((ski()||waiting())&&!paused)show('pause','Paused','<p>'+(r.practice?'Range practice':'Sprint')+' · '+BI.format(Math.floor(r.t*100))+'</p>',[['menu','Main menu'],['restart','Restart'],['resume','Resume']])
+   if((ski()||waiting())&&!paused)show('pause','Paused','<p>'+(r.practice?'Range practice':title)+' · '+BI.format(Math.floor(r.score*100))+'</p>',[['menu','Main menu'],['restart','Restart'],['resume','Resume']])
  }
  function brief(){
-   show('brief','Biathlon sprint','<p><b>Three laps of '+KM+' km at real speed. Prone shooting after lap 1, standing after lap 2. Every miss adds a 150 m penalty loop. The 30 racers start 1.5 seconds apart and rank by elapsed time.</b></p>'
+   if(!grid)return show('brief',title,'<p>'+lead()+'</p>',[['practice','Range practice'],['race','Sprint']])
+   const cost=key==='individual'?lang('60 seconds per miss','60 секунд за промах'):lang('150 m per miss','150 м за промах')
+   show('brief',title,'<p><b>'+laps+' × '+(event.km/laps).toFixed(2)+' km · '+lead()+'</b></p>'+(key==='pursuit'&&grid.player.gap>240?'<p>'+lang('Start with the 4-minute group. Your full Sprint gap counts','Старт с группой через 4 минуты. Полное отставание учитывается')+' (+'+grid.player.gap+' s).</p>':'')+'<p>'+order+' · '+cost+'</p>'
     +'<p>Each stick is an arm. Swing it forward and back to pole: each push adds speed, raises your heart rate and costs stamina. Leave the sticks centred and the athlete keeps a steady pace that lets stamina creep back. Swing them sideways to steer. Push the climbs; burn the tank empty and your legs go.</p>'
     +'<p>Arrive at the range calm: a high heart rate makes the sight wander and every heartbeat kicks it. Left stick aims the front ring onto the black disc; tap <b>Shoot</b>, then <b>Reload</b> to cycle the bolt. Prone, only the inner 45 mm counts; standing, the whole 115 mm disc.</p>'
     +'<p>Keyboard · W/S and ↑/↓ swing the arms, A/D or ←/→ steer, Space pushes both. At the range, WASD aims, Space shoots, R reloads.</p>',[['practice','Range practice'],['race','Start']])
@@ -9701,32 +9964,39 @@ Winter.register('bi','Biathlon',()=>{
  // Leader at a split mark: the best rival time there.
  function leaderAt(i){
    let best=Infinity,list=[]
-   for(const f of field){const m=f.marks.find(x=>x[0]===i);if(m){list.push(m[1]);best=Math.min(best,m[1])}}
+   for(const f of field){const m=f.marks.find(x=>x[0]===i);if(m){list.push(m[1]+f.offset);best=Math.min(best,m[1]+f.offset)}}
    return {best,list}
  }
  function finish(){
    game.dataset.phase='result'
-   const total=Math.floor(r.t*100),pen=r.results||[]
-   const info='<p>'+BI.format(total)+' · Shooting '+(10-r.misses)+' / 10 (misses '+(pen.join(' + ')||'0')+') · '+(r.dist/1000).toFixed(1)+' km</p>'
+   const total=Math.round(r.score*10)*10,shots=event.order.length*5,pen=r.results||[]
+   const info='<p>'+BI.format(total)+' · Shooting '+(shots-r.misses)+' / '+shots+' (misses '+(pen.join(' + ')||'0')+') · '+(r.dist/1000).toFixed(1)+' km'+(key==='individual'?' · +'+r.misses+' min':'')+'</p>'
    if(r.practice){show('result','Range practice',info+'<p>Practice times are unranked.</p>',[['menu','Main menu'],['practice','Again'],['race','Race']]);return}
    Equipment.finish()
    const pb=!prefs.best||total<prefs.best;if(pb){prefs.best=total;save()}
-   const list=field.map(f=>({name:f.name,nation:f.nation,time:f.time,miss:f.miss[0]+f.miss[1]}))
-   list.push({name:'You',nation:'',time:total,miss:r.misses});list.sort((a,b)=>a.time-b.time)
-   const place=1+list.findIndex(f=>f.name==='You'),medal=['gold','silver','bronze'][place-1]
+   const list=field.map(f=>({name:f.name,nation:f.nation,index:f.index,time:f.time+f.offset,order:BI.interval?f.time:f.elapsed*100+f.offset,miss:f.miss.reduce((a,b)=>a+b,0)}))
+   list.push({index:-1,name:'You',nation:'',time:total,order:BI.interval?total:r.score*100,miss:r.misses});list.sort((a,b)=>a.order-b.order)
+   list.forEach((f,i)=>f.rank=i&&f.order===list[i-1].order?list[i-1].rank:i+1)
+   const place=list.find(f=>f.index===-1).rank,medal=['gold','silver','bronze'][place-1]
    if(medal){prefs.medals=prefs.medals||{};prefs.medals[medal]=(prefs.medals[medal]||0)+1;save()}
-   const head='<p>'+(medal?'<b class="medal '+medal+'">'+['Gold','Silver','Bronze'][place-1]+'</b> ':'')+'Place '+place+' / '+list.length+' · '+(place===1?'Fastest time':'+'+((total-list[0].time)/100).toFixed(1)+' s')+(pb?' · Personal best':'')+'</p>'
-   const table='<div class="gs-ranks">'+list.map((f,i)=>'<div'+(f.name==='You'?' class="me"':'')+'><span>'+(i+1)+' &nbsp; '+f.name+(f.nation?' <i>'+f.nation+'</i>':'')+' <i>'+f.miss+'</i></span><b>'+BI.format(f.time)+'</b></div>').join('')+'</div>'
-   show('result',BI.format(total),info+head+table,[['menu','Main menu'],['race','Race again']])
+   let head='<p>'+(medal?'<b class="medal '+medal+'">'+['Gold','Silver','Bronze'][place-1]+'</b> ':'')+'Place '+place+' / '+list.length+' · '+(place===1?'Fastest time':'+'+((total-list[0].time)/100).toFixed(1)+' s')+(pb?' · Personal best':'')+'</p>'
+   const table='<div class="gs-ranks">'+list.map((f,i)=>'<div'+(f.name==='You'?' class="me"':'')+'><span>'+f.rank+' &nbsp; '+f.name+(f.nation?' <i>'+f.nation+'</i>':'')+' <i>'+f.miss+'</i></span><b>'+BI.format(f.time)+'</b></div>').join('')+'</div>'
+   const actions=[['menu','Main menu'],['race','Race again']]
+   if(key==='sprint'){
+     try{
+       localStorage.setItem(sprintKey,JSON.stringify(list.map(({index,time})=>({index,time}))))
+       actions.push(['pursuit','Pursuit'])
+     }catch{head+='<p>'+lang('Storage unavailable. Sprint not saved.','Не удалось сохранить спринт.')+'</p>'}
+   }
+   show('result',BI.format(total),info+head+table,actions)
  }
- const act={menu,practice:()=>start(true),race:()=>start(false),restart:()=>start(r.practice),resume:hide}
+ const act={menu,pursuit:()=>location.href=link("pursuit"),practice:()=>start(true),race:()=>start(false),restart:()=>start(r.practice),resume:hide}
  $('content').onclick=e=>{const b=e.target.closest('[data-act]');if(b)act[b.dataset.act]()}
  $('start').onclick=brief;$('controls').onclick=brief;$('assists').onclick=act.practice
  $('pauseBtn').onclick=pause;$('close').onclick=hide
  function speaker(){$('speaker').setAttribute('href',prefs.muted?'#muted':'#audio')}
  $('mute').onclick=()=>{prefs.muted=!prefs.muted;audio.wake();speaker();save()};speaker()
- $('full').hidden=!document.fullscreenEnabled
- $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+ $('full').onclick=Winter.fullscreen
  const shoot=()=>{if(r.phase==='shoot'){const h=r.fire();if(h===null&&!r.chambered)pop(callout,'Reload','bad',600)}}
  const reload=()=>{if(r.reload())tone('bolt')}
  for(const [b,f] of [[fire,shoot],[bolt,reload]])b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();audio.wake();f()})
@@ -9741,8 +10011,8 @@ Winter.register('bi','Biathlon',()=>{
    if(r.phase==='shoot'&&i===1)return
    if(!s.radius||[...pads.values()].some(p=>p.i===i))return
    e.preventDefault();game.setPointerCapture(e.pointerId)
-   const near=Math.hypot(e.clientX-s.x,e.clientY-s.y)<s.radius*1.6
-   pads.set(e.pointerId,{i,x:near?s.x:e.clientX,y:near?s.y:e.clientY,radius:s.radius})
+   const near=r.phase!=="shoot"&&Math.hypot(e.clientX-s.x,e.clientY-s.y)<s.radius*1.6
+   pads.set(e.pointerId,{i,x:near?s.x:e.clientX,y:near?s.y:e.clientY,radius:s.radius*(r.phase==="shoot"?1.35:1)})
    pointer(e)
  })
  game.addEventListener('pointermove',pointer)
@@ -9767,7 +10037,7 @@ Winter.register('bi','Biathlon',()=>{
    portrait=innerHeight>innerWidth;$('rotate').hidden=!portrait
    if(portrait)pause()
    view.resize();clear();Winter.measure(sticks)
-   scope.width=Math.round(innerWidth*devicePixelRatio);scope.height=Math.round(innerHeight*devicePixelRatio)
+   const scale=Math.min(devicePixelRatio,1.6);scope.width=Math.round(innerWidth*scale);scope.height=Math.round(innerHeight*scale)
  }
  window.addEventListener('resize',resize)
  window.addEventListener('blur',pause);window.addEventListener('pagehide',pause)
@@ -9793,8 +10063,8 @@ Winter.register('bi','Biathlon',()=>{
        const place=1+list.filter(t=>t<e.time).length,gap=e.time-best
        lastSplit=SPLIT_NAME(e.index)+' · '+(place===1?'Leader':sign(gap)+' · P'+place)
        pop(splitBox,'<small>'+SPLIT_NAME(e.index)+'</small><b>'+sign(gap)+'</b><span>'+(place===1?'Leader':'Place '+place)+'</span>',gap<=0?'ahead':'behind',2600)
-     }else if(e.type==='range'){pop(toast,'Range · '+(e.bout===0?'prone':'standing'),'',1800);shownHits=[0,0,0,0,0]}
-     else if(e.type==='ready'){pop(callout,e.bout===0?'Prone · 5 shots':'Standing · 5 shots','good',1100);tone('bolt')}
+     }else if(e.type==='range'){pop(toast,'Range · '+(!BI.standing(e.bout)?'prone':'standing'),'',1800);shownHits=[0,0,0,0,0]}
+     else if(e.type==='ready'){clear();pop(callout,!BI.standing(e.bout)?'Prone · 5 shots':'Standing · 5 shots','good',1100);tone('bolt')}
      else if(e.type==='shot'){
        tone('shot');kickAt=performance.now();kickSide=Math.random()<.5?-1:1
        const target=e.target,hit=e.hit
@@ -9804,7 +10074,7 @@ Winter.register('bi','Biathlon',()=>{
        },150)
      }
      else if(e.type==='dry')tone('dry')
-     else if(e.type==='leave')pop(toast,e.miss?e.miss+' penalty loop'+(e.miss>1?'s':''):'Clean · 5 / 5',e.miss?'':'',2200)
+     else if(e.type==='leave')pop(toast,e.miss?key==='individual'?'+'+e.miss+' min':e.miss+' penalty loop'+(e.miss>1?'s':''):'Clean · 5 / 5',e.miss?'':'',2200)
      else if(e.type==='loop')pop(callout,'Penalty loop · '+e.left+' left','bad',1200)
    }
  }
@@ -9823,15 +10093,15 @@ Winter.register('bi','Biathlon',()=>{
    c.beginPath();c.moveTo(X(0),H-4);prH.forEach((h,i)=>c.lineTo(X(i/130*BI.L),Y(h)));c.lineTo(X(BI.L),H-4);c.closePath()
    c.fillStyle='rgba(255,210,63,.42)';c.fill();c.restore()
    c.beginPath();prH.forEach((h,i)=>i?c.lineTo(X(i/130*BI.L),Y(h)):c.moveTo(X(0),Y(h)));c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=2.5;c.stroke()
-   if(r.lap<3){c.fillStyle='#ffffff';c.font='700 15px Arial';c.textAlign='center';c.fillText('◎',X(BI.BRANCH),H-16)}
+   if(r.lap<laps){c.fillStyle='#ffffff';c.font='700 15px Arial';c.textAlign='center';c.fillText('◎',X(BI.BRANCH),H-16)}
    c.beginPath();c.arc(X(s),Y(BI.LAP.height(s)),7,0,7);c.fillStyle='#ffd23f';c.fill();c.lineWidth=2.5;c.strokeStyle='#0b1a33';c.stroke()
-   const id=r.path.id,toRange=r.lap<3?BI.BRANCH-r.s:BI.L-r.s
-   text('profText','Lap '+Math.min(3,r.lap)+'/3 · '+(id==='pen'?'Penalty loop · '+r.penLeft+' to ski':id==='range'?'Range':id!=='lap'?'Stadium':(r.lap<3?'Range ':'Finish ')+Math.max(0,Math.round(toRange))+' m'))
+   const id=r.path.id,toRange=r.lap<laps?BI.BRANCH-r.s:BI.L-r.s
+   text('profText','Lap '+Math.min(laps,r.lap)+'/'+laps+' · '+(id==='pen'?'Penalty loop · '+r.penLeft+' to ski':id==='range'?'Range':id!=='lap'?'Stadium':(r.lap<laps?'Range ':'Finish ')+Math.max(0,Math.round(toRange))+' m'))
  }
  function hud(){
    const set=r.phase==='setup'||r.phase==='shoot'
    game.classList.toggle('at-range',set)
-   text('tvTime',BI.format(Math.floor(r.t*100)).replace(/(\.\d)\d$/,'$1'))
+   text('tvTime',BI.format(Math.floor(r.score*100)).replace(/(\.\d)\d$/,'$1'))
    let chase='',gap=35
    if(r.phase==='ski'&&r.path===BI.LAP){
      for(const f of field){
@@ -9840,11 +10110,11 @@ Winter.register('bi','Biathlon',()=>{
        gap=a.s-r.s;chase=f.nation+' · '+f.name+'  +'+Math.ceil(gap)+' m'
      }
    }
-   text('tvSub',r.practice?'Range practice':chase||lastSplit||'Sprint · bib '+BIB)
+   text('tvSub',r.practice?'Range practice':chase||lastSplit||title+' · #'+BIB)
    // Shooting so far: completed bouts, then the live one.
    const bouts=(r.results||[]).map(m=>m),done=document.getElementById('tvShots')
-   const dots=bouts.map((m,i)=>'<span><em>'+(i?'S':'P')+'</em>'+[0,1,2,3,4].map(k=>'<i class="'+(k<5-m?'hit':'miss')+'"></i>').join('')+'</span>').join('')
-   const live=set?'<span class="now"><em>'+(r.bout?'S':'P')+'</em>'+[0,1,2,3,4].map(k=>{const s=r.shots[k];return '<i class="'+(s?(shownHits[s.target]&&s.hit?'hit':s.hit?'':'miss'):'')+'"></i>'}).join('')+'</span>':''
+   const dots=bouts.map((m,i)=>'<span><em>'+event.order[i]+'</em>'+[0,1,2,3,4].map(k=>'<i class="'+(k<5-m?'hit':'miss')+'"></i>').join('')+'</span>').join('')
+   const live=set?'<span class="now"><em>'+event.order[r.bout]+'</em>'+[0,1,2,3,4].map(k=>{const s=r.shots[k];return '<i class="'+(s?(shownHits[s.target]&&s.hit?'hit':s.hit?'':'miss'):'')+'"></i>'}).join('')+'</span>':''
    const html=dots+live;if(done.dataset.h!==html){done.dataset.h=html;done.innerHTML=html}
    const hr=Math.round(r.hr)
    text('monHr',hr);text('monSpd',Math.round(r.speed*3.6))
@@ -9857,10 +10127,10 @@ Winter.register('bi','Biathlon',()=>{
    stickL.textContent=set?'Aim':'Left arm'
    if(set){
      const left=5-r.fired
-     text('action',r.phase==='setup'?(r.bout===0?'Lying down':'Getting set'):!r.chambered&&left?'Reload':r.bolt>0?'Reloading':left?'Aim':'Done')
+     text('action',r.phase==='setup'?(!r.standing?'Lying down':'Getting set'):!r.chambered&&left?'Reload':r.bolt>0?'Reloading':left?'Aim':'Done')
      $('action').style.color=!r.chambered&&left&&r.phase==='shoot'?'#ffd23f':'white'
      text('hint',r.phase==='setup'?'Breathe · heart '+hr:left?left+' round'+(left>1?'s':'')+' · wind '+(Math.abs(r.wind)<2?'calm':r.wind>0?'→':'←'):'Leaving the range')
-     text('monState',r.bout===0?'Prone':'Standing')
+     text('monState',!r.standing?'Prone':'Standing')
      bolt.classList.toggle('ready',r.phase==='shoot'&&!r.chambered&&r.fired<5)
      fire.classList.toggle('ready',r.phase==='shoot'&&r.chambered&&r.bolt<=0)
    }else if(r.phase==='ski'){
@@ -9884,12 +10154,12 @@ Winter.register('bi','Biathlon',()=>{
    if(!set)return
    const c=scope.getContext('2d'),W=scope.width,H=scope.height,R=Math.min(W,H)*.34,cx=W/2,cy=H*.53
    c.clearRect(0,0,W,H)
-   const settle=r.bout===0?4.2:3.2
+   const settle=!r.standing?4.2:3.2
    c.globalAlpha=r.phase==='setup'?Jump.ease((r.setup-settle+.95)/.95):1-Jump.ease((r.leave||0)/.55)
-   const stand=r.bout===1,span=stand?350:235,k=R/span,p=r.point()
+   const stand=r.standing,span=stand?350:235,k=R/span,p=r.point()
    const kt=(performance.now()-kickAt)/1000,kick=kickAt&&kt<1.2?Math.exp(-kt*7.5)*Math.min(1,kt*40):0
    const dip=r.bolt>0?Math.sin(Math.PI*(1-r.bolt/.38))*R*.1:0
-   const ox=cx-p.x*k+kick*kickSide*R*.07,oy=cy+p.y*k-kick*R*.32+dip
+   const ox=cx-p.x*k+kick*kickSide*R*.025,oy=cy+p.y*k-kick*R*.12+dip*.42
    c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip()
    // Snow berm and sky behind the plate, slightly out of focus.
    const g=c.createLinearGradient(0,oy-R*1.6,0,oy+R*1.6);g.addColorStop(0,'#cfd8e6');g.addColorStop(.47,'#e9edf3');g.addColorStop(.53,'#f6f7f9');g.addColorStop(1,'#d9dfe8')
@@ -9926,7 +10196,7 @@ Winter.register('bi','Biathlon',()=>{
  function crowdSound(dt){
    const c=audio.ctx
    if(!crowd){
-     const n=c.createBufferSource(),b=c.createBuffer(2,c.sampleRate*4,c.sampleRate)
+     const n=c.createBufferSource(),b=c.createBuffer(2,c.sampleRate*1.5,c.sampleRate)
      for(let ch=0;ch<2;ch++){const a=b.getChannelData(ch);let lo=0;for(let i=0;i<a.length;i++){lo+=.05*(Math.random()*2-1-lo);a[i]=lo*2+(Math.random()*2-1)*.25}}
      n.buffer=b;n.loop=true
      const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=.6
@@ -9934,7 +10204,7 @@ Winter.register('bi','Biathlon',()=>{
      n.connect(f).connect(g).connect(audio.master);n.start()
      crowd={g,f,boost:0,tone:1100}
    }
-   const id=r.path.id,stadium=id!=='lap'||r.s<170||r.s>985
+   const id=r.path.id,stadium=id!=='lap'||r.s<170||r.s>BI.L-215
    const level=r.phase==='ski'||r.phase==='setup'||r.phase==='shoot'?(stadium?.7:view.crowdAt?view.crowdAt(r.s):0):0
    crowd.boost*=Math.exp(-dt*1.4)
    const t=c.currentTime
@@ -9958,9 +10228,9 @@ Winter.register('bi','Biathlon',()=>{
    if(!prefs.muted&&view.frame.position.z>0){
      for(const f of field){
        const local=r.t-f.delay
-       const distance=Math.hypot(view.frame.position.x-BI.laneX(f.lane),view.frame.position.z-BI.MAT_Z)
-       if(distance>38)continue
        for(const shot of f.shots){
+         const distance=Math.hypot(view.frame.position.x-BI.laneX(f.lanes[shot.bout]),view.frame.position.z-BI.MAT_Z)
+         if(distance>38)continue
          if(local>=shot.t&&local-shot.t<.15&&!shot.heard){
            shot.heard=true
            const level=.14/(1+distance*.14)
@@ -10002,7 +10272,12 @@ Winter.register('bi','Biathlon',()=>{
      if(r.phase==='finish'){view.draw(r,dt,dt);finish()}
    }
    shown=BI.between(r,active()?Math.min(1,clock.remainder*120):1,shown)
-   if(!portrait&&!paused){view.draw(r.phase==='menu'?r:shown,dt,dt);sight()}
+   if(!portrait&&!paused){
+     // The opaque sight owns the frame while aiming. Leave the 3D world
+     // parked behind it and resume as the shooter lowers the rifle.
+     if(r.phase!=='shoot'||r.leave>0)view.draw(r.phase==='menu'?r:shown,dt,dt)
+     sight()
+   }
    sound(dt);meter(now,!active());requestAnimationFrame(frame)
  }
  menu();resize();requestAnimationFrame(frame)
@@ -11612,8 +11887,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
  $('pauseBtn').onclick=pause;$('close').onclick=hide
  function speaker(){$('speaker').setAttribute('href',prefs.muted?'#muted':'#audio')}
  $('mute').onclick=()=>{prefs.muted=!prefs.muted;audio.wake();speaker();save();if(prefs.muted)silence()};speaker()
- $('full').hidden=!document.fullscreenEnabled
- $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+ $('full').onclick=Winter.fullscreen
  // Load / Dive / Lie back.
  const loadBtn=$('push')
  const load=()=>{if(r.phase==='push'&&!r.loaded){r.load()}}

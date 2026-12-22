@@ -3,7 +3,7 @@
   "short_name": "Nordheim",
   "start_url": "./index.html",
   "scope": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#122c52",
   "theme_color": "#122c52",
