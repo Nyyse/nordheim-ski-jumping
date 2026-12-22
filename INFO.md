@@ -2,6 +2,14 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Gate alignment and race atmosphere
+
+Downhill dye passes through the inside posts using the same half-width as the gate opening. The old crossbar stripe on the snow is gone in Downhill. Both ends of each alpine panel gate follow the local snow height, keeping the opening the right width on banked slopes.
+
+Wind across all sports now changes direction, pitch and intensity at irregular intervals. Alpine wind also follows tuck, speed, edging and airtime. Covered sliding sections soften the rush. Groups of spectators cheer over the stadium murmur near the track, with quieter surroundings while aiming in biathlon.
+
+Run node weight-browser.cjs dh sg sl gs after packaging to test all alpine results and compare the 64 inside posts against the interpolated dye path. Browser checks also covered both jump rounds, all biathlon formats and audio output in both heats of each sled event.
+
 ## Race coins, gear shops and sound effects
 
 Open Shop in an event menu to compare stats, buy an upgrade or switch back to owned gear. English and Russian are supported. All sports spend from one local balance. The four alpine disciplines share equipment, as do the biathlon formats. Jumping, bobsleigh, skeleton and luge each have their own shop.
