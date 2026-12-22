@@ -2,6 +2,48 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Weight Update
+
+[Downhill](https://nyyse.github.io/nordheim-ski-jumping/?sport=dh) · [Super-G](https://nyyse.github.io/nordheim-ski-jumping/?sport=sg) · [Slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=sl) · [Giant Slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs)
+
+### Four alpine events
+
+Each event has its own elevation profile, bends, gate sequence, ski response, timing, medals and best time. All share the Nordheim scenery kit. The horizontal course station measures the winding centreline. Vertical drops come from integrating the grade. The designs use the [FIS Alpine ICR](https://assets.fis-ski.com/f/252177/x/8711974a95/icr_21-12-2024.pdf) as a guide. Scoring allows pole brushes and simplifies vertical combinations for touch controls.
+
+| Event | Course station | Drop | Gates | Format | Guide peak |
+| --- | ---: | ---: | ---: | --- | ---: |
+| Downhill | 3,020 m | 908 m | 32 | One run, 14 m gates and three jumps | 150 km/h |
+| Super-G | 2,010 m | 679 m | 46 | One run, sweeping linked bends and a crest | 129 km/h |
+| Giant Slalom | 1,260 m | 418 m | 47 / 47 | Two runs, combined time | 106 km/h |
+| Slalom | 585 m | 202 m | 54 / 55 | Two sets, flexible poles, three hairpins and two longer vertical combinations | 64 km/h |
+
+Peaks are measured from stock practice-guide runs. In slalom, pass between each red or blue pair. In a vertical combination, cross or brush the line joining the two poles along the fall line. In downhill, set your direction before the lip. Steering returns on landing.
+
+### Weight transfer
+
+- Alpine skis unload over convex terrain and load up through compressions. The skier carries weight across edge changes. Jumps separate horizontal and vertical velocity and project the landing onto the slope.
+- On the ice track the start ramp, Schuss, Long Drop and the approach to Omega are steeper. Long Drop reaches a 19% grade. The 16-curve track falls approximately 154 m by the finish. The Blender structure, bridge and walls were rebuilt from the revised stations.
+- Sled response depends on mass, grade and load. Steering pressure builds and releases gradually, most noticeably in the bob. Countersteering helps catch a slide. Crew movement follows the lateral acceleration.
+- The biathlete shifts farther over the gliding ski and carries turns longer at speed. The jumper has slightly more ski inertia and lateral movement in flight.
+- Times saved before this update are retained. Physics and course changes affect comparisons.
+
+### Equipment
+
+Open Equipment in the event menu. Standard is available immediately. Precision (turquoise) unlocks at one completed race, Velocity (orange) at three. Each successful ski jump counts once. Practice, disqualifications, falls and incomplete races do not advance the counter. All four alpine events share one ski collection. Jumping, biathlon and each sliding sport have separate collections. Selections and counts use local browser storage under nordheim.kit.*. Clearing site data clears progress.
+
+| Kit | Precision | Velocity |
+| --- | --- | --- |
+| Alpine | 10% more edge grip, 4% more drag | 7% less drag, 7% less grip |
+| Jumping | 16% more roll damping, 3% more inrun drag | 7% less inrun drag, 8% less damping |
+| Biathlon | 20% less rhythmic sway, 4% more ski friction | 7% less friction, 8% more rhythmic sway |
+| Bob, luge, skeleton | 20% less steering delay, 6% more runner friction | 12% less friction, 12% more steering delay |
+
+The player kit is applied when starting a run. Rivals use stock settings. Paint is applied to the existing Blender meshes at runtime. Equipment and event menus support English and Russian.
+
+### Local checks
+
+Run node weight-check.cjs for all six alpine sets, the rival field and equipment checks. After packaging, run node weight-browser.cjs dh sg sl gs jump bob skel luge bi to exercise results, unlocks and saved selections in an isolated Chromium session. The sliding test includes concrete clearance. To regenerate the ice track, back up art/track.blend, run node art/export_track_data.cjs, then open the track in background Blender with art/update_slope.py. This rebuilds the Track collection and saves the scene and track-model.js. Run node slide-test.cjs afterward.
+
 ## Joint deformation · Biathlon, ski jumping and all three sled events
 
 - Reweighted the Blender suits around the hips, knees and elbows and extended the glove cuffs. Both bobsleigh crew members use the revised suit.
