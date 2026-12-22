@@ -2,6 +2,13 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Joint deformation · Deep tuck and pole grips
+
+- The pelvis now follows both thighs and the spine. New Blender weights blend the suit over the hips and keep the bib above the fold in both ski events. A slightly more open alpine tuck and wider pole angle clear the elbows without changing race physics.
+- The shared athlete rig keeps the glove centred on the grip and carries the thumb orientation through the point where a pole lines up with the forearm. This avoids a sudden half-turn of the wrist.
+- The changes are saved in art/snow.blend. The normal local update tool exports them. art/snow_weights.py supplies the same weights when rebuilding the scene from scratch. Keep using the existing scene for hand edits.
+- Run node joint-sweep.cjs after packaging to check 724 alpine poses and the aligned-pole case on each hand. The largest joint change was 2.9° between adjacent samples. Next, check rapid direction changes on a physical phone.
+
 ## English and Russian · Local Blender updates
 
 - Choose English or Русский on the home screen or beside the title before starting any of the six events. English is the default. The browser remembers the choice independently of times, medals and game settings. Use [Russian](https://nyyse.github.io/nordheim-ski-jumping/?lang=ru) or [English](https://nyyse.github.io/nordheim-ski-jumping/?lang=en) to override it for a visit.
