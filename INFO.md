@@ -2,6 +2,16 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Alpine resort and skier
+
+All four alpine events now use the Blender resort assets. The orange and turquoise default kit has a fuller jacket, chest-weighted hood, new suit panels, helmet and ski finishes. The 19-bone rig and equipment upgrades remain in place. The alpine race bib is hidden to show the jacket. The chase view is closer and the skier stands a little taller. Changes to pose and powder affect presentation only.
+
+The valley uses three levels of spruce detail, three faceted summit meshes and timber lodges with snow-covered roofs, balconies, windows and chimneys. The alpine renderer positions the meshes along the race course and adjusts the mountain footprints around bends. Daylight and snow spray have also changed.
+
+In the editable project, run Blender in background mode with art/snow.blend as the input and art/resort.py as the script. This writes art/Resort.blend, resort-model.js and snow-model.js. Keep edits in the generator or a separate Blender copy, since regeneration replaces the outputs. The GitHub Pages bundle embeds the game meshes.
+
+After packaging, node weight-browser.cjs gs sl sg dh checks race results, Downhill dye and scenery clearance against centreline samples spaced three metres apart. The joint sweep checks 724 poses. Physical phone frame rates and the visual match to the winter reference still need review on device.
+
 ## Balance and winter lighting
 
 Slalom has faster edge changes, a tighter turn radius and extra grip. Downhill reduces drag in tuck. The standard equipment autopilot reached 168 km/h compared with 150 previously. Ski jumping gives more roll support, faster extension and extra landing forgiveness with Balance assist enabled. Early landing cue calls Land sooner.
