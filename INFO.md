@@ -2,6 +2,14 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 23 December 2026 · Snow crystals and polished ice
+
+The snow treatment takes visual cues from [Hoarfrost](https://iammonzurul.github.io/hoarfrost/). Skiing and biathlon use fine wind relief, cooler snow in the hollows, view-dependent crystal glints and exposed stone on the mountains. The jumping hill shares the crystal grain. Skating ice has curved blade cuts, curling has a finer pebble texture, and sled ice has stretched frost and wear along the run. No changes to race handling or controls.
+
+The local build script art/frost.cjs uses [ImprovedNoise](https://github.com/mrdoob/three.js/blob/r160/examples/jsm/math/ImprovedNoise.js) and [SimplexNoise](https://github.com/mrdoob/three.js/blob/r160/examples/jsm/math/SimplexNoise.js) from Three.js r160. Run node art/frost.cjs to regenerate frost.js. The [MIT license](https://github.com/mrdoob/three.js/blob/r160/LICENSE) is included with the baked data. Four channels hold periodic relief, fine grain, crystal seeds and curved scratches. The shared 256 × 256 texture uses mipmaps to fade tiny details in the distance. It adds about 0.34 MB to the single-file build, with no extra rendering pass or external requests.
+
+Browser checks covered ski jumping, alpine, biathlon, both skating events, all three sleds and a full curling end. For the local rendering comparison, frost-bench.cjs takes a saved build basename and repeatedly draws a fixed giant slalom view at 730 × 337. Two runs per version gave rounded batch averages of 3–4 ms before and 3 ms after in desktop Chromium. These timings exclude gameplay and do not establish phone FPS. Next check sustained performance and shimmer in sunlight on physical phones.
+
 ## 23 December 2026 · Skating, runner grip, first-person curling and mountain scenery
 
 ### Playing the update
