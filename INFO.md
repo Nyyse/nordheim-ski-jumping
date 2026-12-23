@@ -2,6 +2,16 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Balance and winter lighting
+
+Slalom has faster edge changes, a tighter turn radius and extra grip. Downhill reduces drag in tuck. The standard equipment autopilot reached 168 km/h compared with 150 previously. Ski jumping gives more roll support, faster extension and extra landing forgiveness with Balance assist enabled. Early landing cue calls Land sooner.
+
+Biathlon defaults to Quick. Sprint is 4.5 km, Pursuit 7 km, Individual 8 km and Mass Start 7.5 km before penalty loops. Full distance in the format bar restores the longer races. Shooting order, 150 m loops and Individual time penalties are unchanged. Quick records and Sprint qualification use separate storage so existing full-distance progress remains intact.
+
+Shared snow adds close powder grain, surface relief and glints. Outdoor lighting, clouds and the distant alpine terrain transition have been revised. The sliding track has stronger runner grooves and directional highlights. Both indoor arenas have overhead light shafts.
+
+This is the first pass toward the four visual references. Next priorities are layered Blender firs and resorts, skiers and equipment, arena interiors and crowd detail. Test physical phone performance before raising the rendering budget.
+
 ## Skater rebuild and long-track speed skating
 
 Short Track now accepts alternating taps anywhere on the left and right pads. Faster alternating taps build speed up to the drive limit. Both corner targets still require a sustained lean. A and Right Arrow alternate pushes, A and Left Arrow together hold the corner.

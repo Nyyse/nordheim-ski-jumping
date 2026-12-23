@@ -1459,7 +1459,7 @@ const Jump = (() => {
         this.toLand=(sqrt(closing*closing+2*accel*this.clearance)-closing)/accel;
       }
       const launch=this.phase==='inrun'&&this.toLip<.33;
-      const landing=this.phase==='flight'&&this.toLand<(this.assists.earlyCue?1.14:.85)+.07*this.snow&&this.air>.45;
+      const landing=this.phase==='flight'&&this.toLand<(this.assists.earlyCue?1.29:.85)+.07*this.snow&&this.air>.45;
       this.stage=this.phase==='out'||this.phase==='result'?'Finish':
         landing?'Land':this.phase==='flight'?'Fly':launch?'Jump':'Tuck';
       this.trim=.78-.053*head-.034*this.snow;
@@ -1522,7 +1522,7 @@ const Jump = (() => {
         // track curves away from the ski tangent and gravity closes the gap.
         if(this.pushAt!==null){
           const age=this.t-this.pushAt;
-          this.extension=ease(age/.30);
+          this.extension=ease(age/(this.assists.balanceAssist?.255:.30));
           if(age>=.30&&!this.detached){
             this.detached=true;
             this.rebound=4.35*(this.kit?.push||1)*(.31+.69*this.tuckSum/Math.max(dt,this.tuckTime));
@@ -1579,7 +1579,7 @@ const Jump = (() => {
       // change altitude and heading, including when the wind is calm.
       // Dampen the brief roll when one thumb starts lowering before the other.
       const stabilize=this.autoLanding || (landing && this.assists.balanceAssist);
-      const support=stabilize ? 1 : this.assists.balanceAssist ? .63 : 0;
+      const support=stabilize ? 1 : this.assists.balanceAssist ? .89 : 0;
       this.rollRate+=dt*(torque-(6.2+16*support)*this.bank-(4.15+4.8*support)*(this.kit?.stability||1)*this.rollRate);
       this.bank=signed(this.bank+this.rollRate*dt,1.29);
       this.yaw=mix(this.yaw,signed(.54*this.edge+.38*this.bank+.58*(r.drag-l.drag)),1-exp(-5*dt));
@@ -1618,13 +1618,13 @@ const Jump = (() => {
       const slip=Math.abs(this.drift-1.3*this.edge-.14*this.weather.side);
       const pressure=Math.abs((l.y+r.y)/2+this.press)+.62*Math.max(0,Math.abs(l.y-r.y)-.48);
       const prep=this.landingSum/Math.max(.01,this.landingTime);
-      this.touch=clamp(1-.55*pressure-.18*(1-prep)-.52*imbalance-.079*slip-.057*Math.abs(this.rollRate)
+      this.touch=clamp(1+(this.assists.balanceAssist?.09:0)-.55*pressure-.18*(1-prep)-.52*imbalance-.079*slip-.057*Math.abs(this.rollRate)
         -.042*Math.abs(this.lane)-.19*Math.abs(l.x-r.x+.17));
       const leftHigh=l.y>-.08,rightHigh=r.y>-.08;
       const highSide=this.bank+.12*this.rollRate>0?'left':'right';
       this.fallReason=leftHigh&&rightHigh?'Both skis were too high. Pull both down as soon as Land appears.':
         leftHigh||rightHigh?'The '+(leftHigh?'left':'right')+' ski was too high. Lower both together and hold through contact.':
-        imbalance>.56?'You landed tilted. Press the '+highSide+' ski a little deeper to level the bar.':
+        imbalance>(this.assists.balanceAssist?.68:.56)?'You landed tilted. Press the '+highSide+' ski a little deeper to level the bar.':
         Math.abs(this.rollRate)>1.83?'You were still rolling. Make smaller corrections before Land.':
         Math.abs(this.lane)>4.2?'You drifted off line. Lean both sticks into the crosswind earlier.':
         slip>3.65?'You were sliding sideways. Straighten both sticks before contact.':
@@ -5341,9 +5341,15 @@ const SnowKit=(()=>{
          float skFresh=${fresh};
          float skNear=1.-smoothstep(60.,220.,skDist);
          float skH=mix(.15*(skMacro-.5)+.05*(skMeso-.5),.3*(skMacro-.5)+.15*(skDrift-.5)+.06*(skMeso-.5),skFresh)*skNear
-                  +.004*(skMicro-.5)*(1.-smoothstep(4.,14.,skDist));
+                  +.013*(skMicro-.5)*(1.-smoothstep(4.,14.,skDist));
          // Snow stays white; light gives it colour. Packed snow is a touch cooler.
-         diffuseColor.rgb*=mix(vec3(.9,.93,.99),vec3(.97,.98,1.),skFresh)*(.965+.05*skMacro);`)
+         diffuseColor.rgb*=mix(vec3(.9,.93,.99),vec3(.97,.98,1.),skFresh)*(.946+.084*skMacro);
+         float skClose=1.-smoothstep(6.,33.,skDist);
+         float skCrust=skNoise(vec3(sw.xz*12.,1.9));
+         float skFlake=skHash(floor(sw*68.));
+         float skGrain=(skCrust-.5)*.115+(skFlake-.5)*.065;
+         diffuseColor.rgb*=1.+skClose*skGrain+skNear*.064*(skDrift-.5);
+         skH+=.00054*skClose*(skCrust-.5);`)
        .replace('#include <normal_fragment_begin>',`#include <normal_fragment_begin>
          {
            vec3 skFacet=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));
@@ -5366,11 +5372,11 @@ const SnowKit=(()=>{
            vec3 cell=floor(sw*48.);
            float pick=skHash(cell);
            vec3 tiltN=normalize(nW*1.6+vec3(skHash(cell+1.7),skHash(cell+5.3),skHash(cell+9.1))-.5);
-           float glint=step(.9,pick)*pow(max(dot(reflect(-vW,tiltN),skSun),0.),48.)*(1.-smoothstep(5.,26.,skDist));
+           float glint=step(.87,pick)*pow(max(dot(reflect(-vW,tiltN),skSun),0.),48.)*(1.-smoothstep(5.,26.,skDist));
            outgoingLight+=skSunColor*glint*sun*2.6;
            // Grazing sheen toward the sun, and cool sky light at grazing angles away from it.
            float graze=pow(1.-max(dot(nW,vW),0.),5.);
-           outgoingLight+=mix(vec3(.42,.55,.8),skSunColor,max(dot(-vW,skSun),0.))*graze*.22;
+           outgoingLight+=mix(vec3(.42,.55,.8),skSunColor,max(dot(-vW,skSun),0.))*graze*.29;
            ${opts.opaque||''}
            outgoingLight=outgoingLight*1.14/(1.+.28*outgoingLight);
          }
@@ -5560,7 +5566,7 @@ const Winter=(()=>{
  function register(id,label,mount){events.set(id,{label,mount})}
  const link=key=>{
    const url=new URL(location.href)
-   url.searchParams.delete('format')
+   url.searchParams.delete('format');url.searchParams.delete('length')
    if(key)url.searchParams.set('sport',key);else url.searchParams.delete('sport')
    return url.href
  }
@@ -5580,8 +5586,8 @@ const Winter=(()=>{
      best:()=>{const p=read('nordheim.gs.v2'),m=p.medals||{};return (p.best&&typeof GS!=='undefined'?GS.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
      art:'<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 90C40 70 30 50 70 40S120 20 160 0V90Z" fill="#e8f1ff"/><path d="M14 88C50 70 36 52 74 42S118 22 150 6" stroke="#9fb7de" stroke-width="2" stroke-dasharray="5 5" fill="none"/><g stroke-width="3"><path d="M40 72v-12m6 12V60" stroke="#e72126"/><path d="M84 46V34m6 12V34" stroke="#0458d5"/><path d="M118 28V18m5 10V18" stroke="#e72126"/></g><g transform="translate(60 60) rotate(-24)"><path d="M-10 6 12 6M-8 10 14 10" stroke="#ffb400" stroke-width="2.5" stroke-linecap="round"/><path d="M0 4 4-8" stroke="#e8402a" stroke-width="7" stroke-linecap="round"/><circle cx="5" cy="-13" r="3.6" fill="#e8402a"/></g></svg>'}
 ,
-   bi:{place:'Nordheim · 10 / 12.5 / 15 / 20 km',text:'Sprint, Pursuit, Individual and Mass Start. Pace your climbs and settle your aim at 50 m.',
-     best:()=>{const p=read('nordheim.bi.sprint.v2'),m=p.medals||{};return (p.best&&typeof BI!=='undefined'?BI.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
+   bi:{place:'Nordheim · 4.5 / 7 / 7.5 / 8 km',text:'Sprint, Pursuit, Individual and Mass Start. Pace your climbs and settle your aim at 50 m.',
+     best:()=>{const p=read('nordheim.bi.sprint.v2.quick'),m=p.medals||{};return (p.best&&typeof BI!=='undefined'?BI.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
      art:'<svg viewBox="0 0 160 90" aria-hidden="true"><path d="M0 90V62C30 52 52 66 84 56S136 40 160 46V90Z" fill="#e8f1ff"/><g fill="#2c5a66"><path d="M8 58 14 40 20 58Z"/><path d="M140 46 147 24 154 46Z"/><path d="M126 50 132 34 138 50Z"/></g><rect x="92" y="14" width="56" height="16" rx="2" fill="#f4f5f7" stroke="#5d4635" stroke-width="2"/><g fill="#121418"><circle cx="100" cy="22" r="4"/><circle cx="110" cy="22" r="4"/><circle cx="120" cy="22" r="4"/><circle cx="130" cy="22" r="4"/><circle cx="140" cy="22" r="4"/></g><g transform="translate(52 50)"><path d="M-16 14 18 8M-14 18 20 12" stroke="#ffb400" stroke-width="2.5" stroke-linecap="round"/><path d="M0 8 4-8" stroke="#e8402a" stroke-width="7" stroke-linecap="round"/><circle cx="5" cy="-13" r="3.6" fill="#e8402a"/><path d="M-6-6 14-14" stroke="#3b2418" stroke-width="3"/><path d="M8-4-10 16M2-2 18 16" stroke="#1d2b4a" stroke-width="1.5"/></g></svg>'},
    bob:{place:'Nordheim ice track · 1.70 km · 16 curves',text:'Two-man bob. Sprint the 390 kg sled off the block with your brakeman, load in, then drive the rings through the labyrinth and the 360° spiral at 135 km/h.',
      best:()=>{const p=read('nordheim.bob.v1'),m=p.medals||{};return (p.best&&typeof ICE!=='undefined'?ICE.format(p.best):'')+['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')},
@@ -6474,7 +6480,7 @@ function makeAlpine(id){
    // Skidding scrubs speed hard; a clean carve keeps nearly all of it.
      const scrub=HANDLE.skid*this.skid*this.skid*clamp(this.speed/12,.5,1.6)+.8*this.skid
      const accel=air?-drag*.8:9.81*fallAlong/hyp-HANDLE.friction*normal-drag-scrub-1.3*snow-HANDLE.carve*abs(force)
-   this.speed=clamp(this.speed+accel*dt,3,dh?46:42)
+   this.speed=clamp(this.speed+accel*dt,3,dh?49:42)
 
    const prev=this.x,prevZ=this.z
    this.x+=along
@@ -6568,8 +6574,8 @@ function makeAlpine(id){
    const tuck=clamp(.95-.1*skill-(run.speed-limit)*.35,-1,1)
    return {steer,tuck}
  }
- const PILOT=sl?{early:.21,inside:.5,gain:3,damp:.15,lead:.5,vmax:15,brake:6}:{early:.35,inside:.3,gain:3.5,damp:.2,lead:.6,vmax:dh?44:sg?36:31,brake:dh?5:sg?10:16}
- const HANDLE={spring:sl?370:dh?100:sg?155:195,damping:sl?31:dh?17:sg?21:23,radius:sl?8:dh?34:sg?23:13,center:.55,respond:sl?23:dh?8:sg?12:17,drag:sl?.012:dh?.004:sg?.0049:.0056,tuckDrag:sl?.004:dh?.00216:sg?.0031:.0034,friction:.16,skid:6,carve:.012,grip:24,gripLoad:7,edge:sl?29:dh?11:sg?15:20}
+ const PILOT=sl?{early:.21,inside:.5,gain:3,damp:.15,lead:.5,vmax:15,brake:6}:{early:.35,inside:.3,gain:3.5,damp:.2,lead:.6,vmax:dh?47:sg?36:31,brake:dh?5:sg?10:16}
+ const HANDLE={spring:sl?550:dh?100:sg?155:195,damping:sl?40:dh?17:sg?21:23,radius:sl?7:dh?34:sg?23:13,center:.55,respond:sl?32:dh?8:sg?12:17,drag:sl?.012:dh?.004:sg?.0049:.0056,tuckDrag:sl?.004:dh?.00262:sg?.0031:.0034,friction:.16,skid:6,carve:.012,grip:sl?27:24,gripLoad:7,edge:sl?42:dh?11:sg?15:20}
  // Rivals use the same ski solver. Generate their splits between races,
  // in small batches, so a phone never has to simulate the field mid-turn.
  function rival(index,number,luck=0){
@@ -6668,19 +6674,19 @@ class Piste extends Alpine{
    this.dayT=t
    const elev=.3-.17*t,side=new T.Vector2(.32,-.944).normalize()
    this.sunDir.set(side.x,elev,side.y).normalize()
-   const sun=mix(0xffdcab,0xff9a5e)
+   const sun=mix(0xffe8cd,0xff9a5e)
    SnowKit.uniforms.skSunColor.value.copy(sun)
    // Warm key, cool sky light: lit snow glows cream, shade falls blue.
    this.key.color.copy(sun);this.key.intensity=4.1-1.1*t
-   this.amb.color.copy(mix(0x86a8ff,0x7f86dc));this.amb.groundColor.copy(mix(0xd8cfd2,0xc8a8b0));this.amb.intensity=.66-.14*t
+   this.amb.color.copy(mix(0xa9c6f6,0x7f86dc));this.amb.groundColor.copy(mix(0xd8cfd2,0xc8a8b0));this.amb.intensity=.66-.14*t
    this.fill.color.copy(mix(0xaec4ff,0xa7a0e8));this.fill.intensity=.16
    this.fill.position.copy(this.sunDir).multiplyScalar(-1).setY(.6)
-   this.world.fog.color.copy(mix(0xdfe5f2,0xe9c9c6))
+   this.world.fog.color.copy(mix(0xd8e5f4,0xe9c9c6))
    SnowKit.uniforms.skCover.value=.34;SnowKit.uniforms.skCloud.value=.56
    this.skyTone.horizon.value.copy(mix(0xffe7d2,0xffb894))
-   this.skyTone.zenith.value.copy(mix(0x5d8fd8,0x4a5fa8))
+   this.skyTone.zenith.value.copy(mix(0x6596bc,0x4a5fa8))
    this.skyTone.glow.value.copy(mix(0xffc58c,0xff8a4c))
-   SnowKit.uniforms.skHaze.value=.5+.25*t
+   SnowKit.uniforms.skHaze.value=.63+.25*t
  }
  rand(){return ((this.seed=Math.imul(1664525,this.seed)+1013904223>>>0)/4294967296)}
  // Collect instanced props. Each geometry becomes one draw call per group.
@@ -6714,6 +6720,10 @@ class Piste extends Alpine{
          vec3 c=mix(horizon,mix(horizon,zenith,.45),smoothstep(-.03,.17,d.y));
          c=mix(c,zenith,smoothstep(.14,.75,d.y));
          float a=max(0.,dot(d,sun));
+         vec2 skyUV=d.xz/(max(0.,d.y)+.15);
+         float bank=.46*sin(4.7*skyUV.x+sin(7.*skyUV.y))+.3*sin(8.1*skyUV.y+skyUV.x*6.)+.16*sin(dot(skyUV,vec2(19.,12.)))+.08*cos(45.*skyUV.y);
+         float veil=smoothstep(-.44,.74,bank)*smoothstep(.015,.22,d.y);
+         c=mix(c,mix(vec3(.59,.69,.84),vec3(1.,.97,.93),smoothstep(.05,.69,bank)),veil*.59);
          // A wide warm glow around the sun, brightest near the horizon.
          c+=glow*(.42*pow(a,5.)+.6*pow(a,40.))*(1.-.5*smoothstep(0.,.5,d.y))+vec3(1.,.96,.86)*smoothstep(.99935,.9997,a);
          c=mix(c,vec3(.89,.86,.93),smoothstep(.0,-.3,d.y));
@@ -6779,7 +6789,7 @@ class Piste extends Alpine{
    const behind=Math.max(0,GS.first-s)
    const near=PisteSnow.y(sc,GS.clamp(d,-(w+95),w+95))+behind*.7
    const far=hsum/wsum+this.mountain(x,z,dist)+behind*.7
-   const t=Jump.ease((e-75)/90)
+   const t=Jump.ease((Math.hypot(d,s-sc)-w-75)/105)
    return {s,d,e,y:near+(far-near)*t,dist}
  }
  // One faceted landscape under and around the course. Flat shading gives the
@@ -8158,7 +8168,7 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
 // what you see moves at the speed shown and the race clock is the real clock.
 // Each format uses its own full-distance trail,
 // a 30-lane range at 50 m and a 150 m penalty loop beside it.
-function biathlonCourse(key='sprint'){
+function biathlonCourse(key='sprint',quick=false){
  const events={
    sprint:{name:'Sprint',km:10,order:'PS',field:12},
    pursuit:{name:'Pursuit',km:12.5,order:'PPSS',field:12},
@@ -8166,6 +8176,7 @@ function biathlonCourse(key='sprint'){
    mass:{name:'Mass Start',km:15,order:'PPSS',field:30}
  }
  if(!Object.hasOwn(events,key))key='sprint'
+ if(quick)for(const id in events)events[id].km=({sprint:4.5,pursuit:7,individual:8,mass:7.5})[id]
  const event=events[key],laps=event.order.length+1,interval=key==='sprint'||key==='individual'
  const standing=bout=>event.order[bout]==='S'
  const {sin,cos,abs,hypot,exp,atan2,PI,sqrt,min,max,floor}=Math
@@ -8634,10 +8645,10 @@ function biathlonCourse(key='sprint'){
    }
    return {player,others:entries.filter(e=>e!==player)}
  }
- return {allocate,startList,key,event,events,interval,laps,standing,ratio,Run,Path,LAP,L,PEN_PATH,OUT,approach,exit,J,PEN,LANES,LANE_W,laneX,MAT_Z,TARGET_Z,BRANCH,JOIN,SPLITS,SHOTS,PRONE,STANDING,SPACING,PLATE,BODY,NATIONS,
+ return {quick,allocate,startList,key,event,events,interval,laps,standing,ratio,Run,Path,LAP,L,PEN_PATH,OUT,approach,exit,J,PEN,LANES,LANE_W,laneX,MAT_Z,TARGET_Z,BRANCH,JOIN,SPLITS,SHOTS,PRONE,STANDING,SPACING,PLATE,BODY,NATIONS,
    rival,between,format,clamp,keyed,profile,scale}
 }
-const BI=biathlonCourse(typeof location==='undefined'?'sprint':new URLSearchParams(location.search).get('format'))
+const BI=biathlonCourse(typeof location==='undefined'?'sprint':new URLSearchParams(location.search).get('format'),typeof location!=='undefined'&&new URLSearchParams(location.search).get('length')!=='full')
 BI.create=biathlonCourse
 if(typeof module!=='undefined')module.exports=BI
 
@@ -10032,14 +10043,14 @@ Winter.register('bi','Biathlon',()=>{
  }
  const {key,event,laps}=BI
  const lang=(en,ru)=>Language.ru?ru:en
- const sprintKey='nordheim.bi.qualifier.v2'
+ const sprintKey='nordheim.bi.qualifier.v2'+(BI.quick?'.quick':'')
  let qualified=[]
  try{qualified=JSON.parse(localStorage.getItem(sprintKey))||[]}catch{}
  const grid=BI.startList(15,qualified)
  const BIB=grid?.player.bib||1
  BI.playerBib=BIB
  const view=new Trail(canvas,ctx)
- const prefs={volume:68,muted:false},store='nordheim.bi.'+key+'.v2'
+ const prefs={volume:68,muted:false},store='nordheim.bi.'+key+'.v2'+(BI.quick?'.quick':'')
  try{Object.assign(prefs,JSON.parse(localStorage.getItem(store)))}catch{}
  const save=()=>{try{localStorage.setItem(store,JSON.stringify(prefs))}catch{}}
  const audio=new AlpineSound(prefs)
@@ -10065,6 +10076,10 @@ Winter.register('bi','Biathlon',()=>{
    const update=()=>{toggle.textContent=lead();toggle.title=lang('Switch between 15 and 30 seconds','Интервал 15 или 30 секунд')}
    toggle.onclick=()=>{prefs.spacing=spacing=spacing===15?30:15;save();update()};update();formats.appendChild(toggle)
  }else formats.insertAdjacentHTML('beforeend','<span>'+lead()+'</span>')
+ const lengthLink=document.createElement('a'),lengthUrl=new URL(location.href)
+ lengthUrl.searchParams.set('length',BI.quick?'full':'quick')
+ lengthLink.href=lengthUrl.href;lengthLink.textContent=BI.quick?lang('Full distance','Полная дистанция'):lang('Quick','Короткая')
+ formats.appendChild(lengthLink)
  document.querySelector('.heading').appendChild(formats)
  document.querySelector('.record em').textContent=''
  $('start').lastChild.textContent=' Race'
@@ -11189,10 +11204,10 @@ class IceTrack extends Piste{
          // Runner tracks polished into the floor and low walls.
          float lane=1.-smoothstep(.5,1.8,abs(u)-.0);
          float groove=iceN(vec2(u*38.,s*.06))*iceN(vec2(u*9.,s*.02+3.));
-         diffuseColor.rgb*=1.-.07*lane*smoothstep(.45,.8,groove)*aa;
+         diffuseColor.rgb*=1.-.145*lane*smoothstep(.45,.8,groove)*aa;
          // Ice is faintly blue where it is thick, white where it was sprayed.
          float frost=iceN(vec2(s*.35,h*3.+u))*.5+iceN(vec2(s*1.7,h*9.))*.5;
-         diffuseColor.rgb*=mix(vec3(.9,.95,1.02),vec3(1.),smoothstep(.3,.8,frost));
+         diffuseColor.rgb*=mix(vec3(.78,.89,1.04),vec3(1.),smoothstep(.3,.8,frost));
          // Painted lines under the ice: blue at 40 cm, red above it.
          float side=smoothstep(.9,1.,abs(u));
          float blue=(1.-smoothstep(.0,.02,abs(h-.44)-.035))*side;
@@ -11211,9 +11226,13 @@ class IceTrack extends Piste{
          vec3 vD=normalize(vW-cameraPosition);
          float fr=pow(1.-max(0.,dot(-vD,nW)),4.);
          vec3 refl=mix(skyH,skyZ,clamp(reflect(vD,nW).y*1.5,0.,1.));
-         outgoingLight=mix(outgoingLight,refl*1.05,fr*.45);
+         outgoingLight=mix(outgoingLight,refl*1.05,fr*.59);
          // Snow-white ice: the channel bounces skylight into its own shade.
-         outgoingLight+=diffuseColor.rgb*vec3(.2,.22,.25);
+         outgoingLight+=diffuseColor.rgb*vec3(.18,.21,.25);
+         float scrape=iceN(vec2(vTrk.x*.45,vTrk.y*76.));
+         float sparkle=pow(max(0.,dot(reflect(vD,nW),normalize(vec3(.36,.42,-.82)))),28.);
+         outgoingLight+=vec3(.78,.92,1.)*(.16+.44*scrape)*sparkle;
+         outgoingLight*=1.+.13*(scrape-.5)*(1.-smoothstep(4.,24.,distance(cameraPosition,vW)));
          float ahead=vTrk.x-patchIce.x;
          float traceMask=(1.-smoothstep(.025,.119,abs(vTrk.y-vGuide)))*smoothstep(.5,3.,ahead)*(1.-smoothstep(23.,52.,ahead));
          outgoingLight=mix(outgoingLight,vec3(.012,.66,.62),traceMask*.43*smoothstep(62.,78.,vTrk.x)*(1.-smoothstep(${(ICE.FINISH-10).toFixed(1)},${ICE.FINISH.toFixed(1)},vTrk.x)));
@@ -12832,6 +12851,23 @@ class Rink{
        float seed=instanceMatrix[3].x*7.2+instanceMatrix[3].z*3.5;
        transformed.y+=.105*position.y*max(0.,sin(wave*4.+seed))*max(0.,cos(wave+seed*.014));
      `)
+   }
+   // Translucent pools of light under the roof, fading before spectator height.
+   const beam=new T.CylinderGeometry(.26,3.8,11,10,1,true)
+   const glow=this.texture(128,128,c=>{
+     const g=c.createRadialGradient(64,64,0,64,64,64)
+     g.addColorStop(0,'white');g.addColorStop(.16,'#cbf5ffb8');g.addColorStop(1,'#8cdcff00')
+     c.fillStyle=g;c.fillRect(0,0,128,128)
+   })
+   const flare=new T.SpriteMaterial({map:glow,transparent:true,depthWrite:false,blending:T.AdditiveBlending})
+   const lightMat=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+     vertexShader:'varying float h;void main(){h=uv.y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+     fragmentShader:'varying float h;void main(){gl_FragColor=vec4(.69,.86,1.,.095*h*h);}'})
+   for(const side of [-1,1])for(let i=-4;i<=4;i++){
+     const spot=new T.Sprite(flare),shaft=new T.Mesh(beam,lightMat)
+     spot.position.set(i*(this.long?18:8),this.long?16.9:13.3,side*(this.long?35:18))
+     spot.scale.set(6,6,1);shaft.position.copy(spot.position);shaft.position.y-=5.5
+     this.scene.add(shaft,spot)
    }
    const rows=this.long?RinkModel.longRows:RinkModel.rows
    const o=new T.Object3D(),colors=[0xe13346,0xf3a137,0x3963b1,0x22395d,0x088eaa,0xeef4ff,0x304771]
