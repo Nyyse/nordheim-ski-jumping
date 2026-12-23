@@ -2,6 +2,23 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## 23 December 2026 · Skating, runner grip, first-person curling and mountain scenery
+
+### Playing the update
+
+- [Curling](https://nyyse.github.io/nordheim-ski-jumping/?sport=curl) starts each player delivery at the thrower's eye level. Drag left or right to aim. The dotted line shows your release direction. The house inset shows stones already in play. Choose power and spin independently, then deliver. A draw with the starter equipment takes about 87% power on clean ice. Hold to sweep or swipe repeatedly across the ice for stronger brushing. This helps the stone carry farther and curl a little less. The player's travel clock now runs at 2.05× instead of 3.25×. Opponent deliveries run at 4.25×. The sheet and scoring distances are unchanged.
+- [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) and [speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) keep their tap and diagonal stroke controls. Blade pressure now builds and releases through the stride. Poor lean sends you wide and costs speed. The long-track overtaking skater moves around a lapped rival.
+- [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob), [skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) and [luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) have firmer contact on the banks. The runner sound follows speed and load, with quieter scraping and seams. A lower chase view shows ice highlights and a local reflection of the sled and crew.
+- Alpine and biathlon keep their race handling. The new ridgelines, layered spruce trees, cloud shading and snow grain aim for a clearer sense of depth on the descent and around the stadium.
+
+### Editable source and verification
+
+The Blender builds in rink.py and art/resort.py generate NordheimArena.blend and art/Resort.blend, plus the two runtime model libraries. The arena adds detailed skates, suit panels, helmets and eyewear, spectator sections and roof bracing. See rink.js for lighting and pose changes, short.js and long.js for blade loading, and slide.js for loaded runner grip. The ice in curl-view.js reflects the arena. The lighter reflection pass in icetrack.js draws only the sled and athlete group. The new glide and granite loops are bundled in ice-audio.js for offline play.
+
+Browser checks covered all three race distances in both skating events, two runs per sled, all four alpine disciplines, four biathlon formats and a complete curling end with scoring and payout. Curling checks also cover aim independent of power, swipe input, mobile controls, mute and shop bonuses. Next, check frame pacing, audio startup and the feel of swiping on a physical phone, especially with reflections enabled.
+
+Earlier entries describe previous releases.
+
 ## Curling arena, athletes and equipment
 
 [Play curling](https://nyyse.github.io/nordheim-ski-jumping/?sport=curl)
