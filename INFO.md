@@ -2,6 +2,18 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Curling, ski contact and ice handling
+
+[Play curling](https://nyyse.github.io/nordheim-ski-jumping/?sport=curl) · [World Curling rules, September 2026](https://worldcurling.org/wp-content/uploads/2026/10/Rules-of-Curling-2026.pdf)
+
+Choose a quick end or a ten-end match against gold. Red starts with the hammer (◆). Tap the ice for a draw, then fine-tune aim, weight and spin. The dotted path predicts unswept travel without collisions. Hold Sweep while the stone travels to lengthen and straighten its line. You can also sweep the opposing delivery after it reaches the tee. Space delivers or sweeps. Stone and brush sounds follow the motion, with a separate granite impact for each contact.
+
+- Eight alternating deliveries per team. The scoring team delivers first next end. A blank preserves the hammer. Ties go to extra ends. A stone touching the house counts if closer than the opponent's nearest. Side, back and hog boundaries, the contact exception, five-rock free guard protection and centre-line no-tick are implemented. The player may accept or restore after an AI tick. The AI chooses restoration after a player tick.
+- This is a tactical simulation. Delivery starts just before the near hog line. Time is accelerated, and the brush controls the delivered stone. It omits individual player rotation, official time clocks, umpiring, other sweepers and last-stone draw qualification. Finish a match to earn wallet coins. The curling match has no equipment modifiers.
+- Local files include curl.js for the 120 Hz simulation and AI, curl-view.js for WebGL and sound, curl-game.js for controls, and art/Curling.blend. Run Blender in background with -P art/curling.py to regenerate the scene and curl-model.js. The GitHub Pages build contains the exported geometry.
+- Biathlon now uses pressure-dependent individual ski marks, contact spray, textured snow and a smoother pole impulse. Jumping tracks spread with the telemark stance and braking. Compression and drift affect coast-down. Both skating races have damped lean, delayed hip transfer and finer scratches. All three sliding events have distinct runner response, recent runner traces and layered Blender firs.
+- Local checks include curl-test.cjs, curl-browser.cjs, curl-mobile.cjs, bi-formats-browser.cjs, short-browser.cjs chromium, long-browser.cjs chromium, ice-check.cjs bob skel luge and cue-browser.cjs. Next verify handling, sustained performance and audio on an installed iPhone.
+
 ## Alpine edge release and Nordic valley
 
 All four alpine events now carry a signed slip angle separately from ski heading. Speed, edge release and overload increase lateral drift. Pressure shortens recovery, airborne skis keep their travel direction, and skidding costs speed. Ski tips, pole brushes and powder follow the ski angles. The existing camera shake and controls are unchanged.
