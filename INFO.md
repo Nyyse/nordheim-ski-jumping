@@ -2,6 +2,14 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Alpine edge release and Nordic valley
+
+All four alpine events now carry a signed slip angle separately from ski heading. Speed, edge release and overload increase lateral drift. Pressure shortens recovery, airborne skis keep their travel direction, and skidding costs speed. Ski tips, pole brushes and powder follow the ski angles. The existing camera shake and controls are unchanged.
+
+Biathlon uses the new art/Nordic.blend scene. Run Blender in background mode on art/biathlete.blend with -P art/nordic.py to rebuild it, biathlete-model.js and nordic-model.js. The original weighted rig and live shooting plates remain. The new blue race kit, walnut rifle, layered firs, mats, target gallery, course stakes and snowbank sections come from Blender. Trail conforms the banks to each route, adds paired grooves and mesh fencing, and shares the alpine lodge model. The closer chase view adjusts pitch to retain the boots on climbs.
+
+Checks cover alpine AI and clean runs, equipment, camera and speed, biathlon course seams, penalties and all four formats. Next check frame rate on an actual phone, especially the mass start. GitHub Pages distributes the packaged game. Editable scenes stay in the local art folder.
+
 ## Alpine resort and skier
 
 All four alpine events now use the Blender resort assets. The orange and turquoise default kit has a fuller jacket, chest-weighted hood, new suit panels, helmet and ski finishes. The 19-bone rig and equipment upgrades remain in place. The alpine race bib is hidden to show the jacket. The chase view is closer and the skier stands a little taller. Changes to pose and powder affect presentation only.
