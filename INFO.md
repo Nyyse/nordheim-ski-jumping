@@ -2,6 +2,16 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Sport selection and camera polish
+
+The [home screen](https://nyyse.github.io/nordheim-ski-jumping/) now fits six sport tiles on a phone. Select [Alpine Skiing](https://nyyse.github.io/nordheim-ski-jumping/#alpine) for Downhill, Super-G, Giant Slalom or Slalom. [Sliding Sports](https://nyyse.github.io/nordheim-ski-jumping/#sliding) groups Bobsleigh, Skeleton and Luge. [Ice Skating](https://nyyse.github.io/nordheim-ski-jumping/#skating) groups Short Track and Speed Skating. Ski Jumping, Biathlon and Curling open directly. Existing sport URLs still work.
+
+Custom SVG pictograms, English and Russian labels, safe-area spacing and a fullscreen control are on the home screen. All sports returns to the selector. Change event on a grouped event's start screen takes you to its siblings. On smaller displays personal records take priority over medal totals. The game keeps the existing local records and shop balances. Browsers can leave fullscreen during navigation. When fullscreen was selected on the home screen the game requests it again on the next play interaction where supported.
+
+The local lens.js module adds a single camera pass for WebGL 2. Scene depth softens distant scenery and speed controls peripheral blur. The outdoor sun can produce a small highlight when visible. HUD, mirrors, menus drawn in HTML and overhead curling stay clear. Reduced motion, a low rendering scale, very large drawing buffers or sustained slow frames bypass the pass. Append &lens=0 to an event URL to compare the original camera. The mountain base extends farther into the haze.
+
+menu-check.cjs covers seven English and Russian layouts from 320 × 568 to 1280 × 780, group links, personal records, keyboard navigation, fullscreen and returning from luge. Browser checks also cover ski jumping offline, alpine racing, sleds, biathlon, skating and mobile curling. Next verify sustained performance during long races on actual phones.
+
 ## Mountain light, spindrift and runner contact
 
 ### On the mountain
