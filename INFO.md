@@ -2,6 +2,28 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Mountain light, spindrift and runner contact
+
+### On the mountain
+
+Alpine, biathlon and the three sliding events share two new layers of distant ridges. Their rock faces and snow caps pick up the direction of the key light. Haze separates the valleys, with warmer light near the sun. Ski jumping uses a more detailed version of its own mountain panorama, a lower daytime sun and extended visibility in clear weather. Gusts move loose flakes across the view. Reduced motion suppresses the gusts, and covered sections of the ice track shelter the camera.
+
+The mobile ridge mesh in summits.js shares one draw call across both layers and reuses frost.js. It adds 6,400 triangles in a scene with roughly 528,000. The renderer draws the distant mountains and sky after the opaque terrain so hidden pixels can be skipped. A fixed 730 × 337 giant slalom render in desktop Chromium took 4–9 ms per frame across batches after warm-up, compared with 4–7 ms on the previous build. This measures repeated scene draws only. Verify sustained frame pacing and battery use on an actual phone.
+
+### Ice and equipment
+
+The new Three.js fittings in hardware.js attach to the Blender models. The long-track skate has a separate hinged blade, the short-track version a fixed mount. Both have curved steel edges. Luge adds curved calf pads and bridge fittings, skeleton gets frame trim, buffers, grips and polished runner edges. Blade recovery, gate fabric, pole rebound, drifting snow and the runners touching down have distinct sound layers. The sled's contact sound eases off while the wind continues over a crest.
+
+### Gravity and handling
+
+The sliding simulation uses 9.81 m/s², grade-corrected forward travel and pressure-dependent grip. The transverse motion is released when the ice would need to pull the runners inward. The sled then travels freely across the section until it meets the floor or bank again. Two shallow 39 mm crowns change the load on the approach to the Labyrinth and Omega. The g display and peak use a 0.22 s smoothing time, with the contact calculation using instantaneous force. This remains a simplified sled model with tuned steering, damping and energy transfer.
+
+The ski jump inrun now accelerates with local ramp grade. Alpine skis unload at the gravity threshold, biathlon accounts for pressure in hollows and on rises, and short track includes corner load in blade resistance. Long track already accounts for gravity in lean and blade load. Curling uses gravity times a running friction coefficient, preserving draw weight.
+
+### Checks
+
+The sliding test suite covers slow and fast passages over the same crown, release, contact recovery, steering, course clearance and finish order. The reference runs were 65.98 s for bobsleigh, 68.14 s for luge and 70.28 s for skeleton. All 60 seeded guided runs finished. The largest gap measured in that sample was about 17 mm. Browser checks covered the outdoor events, both skating formats, sled sound and mute. The build remains available offline.
+
 ## 23 December 2026 · Snow crystals and polished ice
 
 The snow treatment takes visual cues from [Hoarfrost](https://iammonzurul.github.io/hoarfrost/). Skiing and biathlon use fine wind relief, cooler snow in the hollows, view-dependent crystal glints and exposed stone on the mountains. The jumping hill shares the crystal grain. Skating ice has curved blade cuts, curling has a finer pebble texture, and sled ice has stretched frost and wear along the run. No changes to race handling or controls.
