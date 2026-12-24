@@ -1010,6 +1010,81 @@ dialog.shop::backdrop{background:#04173791;backdrop-filter:blur(5px)}
 #game #panel .report .reward{color:#8b5500}
 @media(max-height:540px){#game #panel[data-view=standings] .finish-list{margin-top:36px}}
 
+/* Race overlays share a compact ink surface. Keep the measured thumb radius intact. */
+.hill-choice{display:flex;gap:5px;margin-top:6px;pointer-events:auto}
+.hill-choice a{display:grid;place-items:center;flex:1;padding:0 6px;min-height:36px;background:#e0eafa;color:var(--ink);border-radius:10px;text-decoration:none;font:700 clamp(12px,1.8vh,16px) Barlow,Arial,sans-serif;white-space:nowrap}
+.hill-choice [aria-current]{background:var(--accent);color:white}
+.dev-notice{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:10000;background:#10294f;color:#ffdc66;font:700 15px Barlow,Arial,sans-serif;padding:10px 16px;border-radius:12px;pointer-events:none;white-space:nowrap}
+#game{--hud:#09213cbd;--edge:#e0f3ff42;--hud-top:max(10px,env(safe-area-inset-top));--hud-size:clamp(18px,3.6vh,30px)}
+#game .live:is(.stats,.st-timer,.line,.ice-g,.ice-map,.split,.toast,.prof,.mon),#game .live :is(.tv-row,.tv-sub,.row,.sub),#game #curling :is(.curlScores,#curlTools,#curlNotice,#curlSweep){
+ background:var(--hud);border:1px solid var(--edge);border-radius:10px;box-shadow:0 2px 6px #001b3717;text-shadow:none;font-variant-numeric:tabular-nums
+}
+#game .live.stats{top:var(--hud-top);left:max(12px,env(safe-area-inset-left));gap:0;padding:5px 0}
+#game .live.stats>div{min-width:0;padding-inline:clamp(8px,1.35vw,18px)}
+#game .live.stats>div+div{border-left:1px solid var(--edge)}
+#game .live.stats strong,#game .ice-g b{font-size:var(--hud-size);line-height:1.03}
+#game .live.stats small{color:#d7ebff;font-size:clamp(10px,1.45vh,13px);letter-spacing:.04em;line-height:1.15}
+#game .live.stats em{font:600 clamp(10px,1.55vh,14px) Barlow,Arial,sans-serif;color:#daecff}
+#game .live:is(.tv,.ice-tv,.line,.prof,.ice-g,.st-timer){top:var(--hud-top)}
+#game .live:is(.tv,.ice-tv){gap:3px;left:max(12px,env(safe-area-inset-left))}
+#game .ice-tv .row{margin:0;padding:0}
+#game .live.ice-g{gap:12px;padding:5px 10px;transform-origin:top center}
+#game .live.ice-map{width:clamp(92px,13vw,132px)}
+#game .live.line{padding:6px 10px;font-size:clamp(12px,1.85vh,16px)}
+#game .st-timer{padding:4px 11px 6px;font-size:var(--hud-size)}
+#game .live.toast{padding:4px 9px;font-size:clamp(13px,2.3vh,19px)}
+#game .live.callout{font-size:clamp(18px,3.6vh,32px)}
+#game:not([data-phase=gate]) .tools{top:var(--hud-top);right:max(12px,env(safe-area-inset-right));gap:6px}
+#game:not([data-phase=gate]) .tools button{background:var(--hud);box-shadow:none;border:1px solid var(--edge)}
+#game[data-event=jump]:not([data-phase=gate]) .tools #conditions{position:static;width:auto;gap:4px;padding:0 8px}
+#game:not([data-phase=gate]) #conditions :is(#snowName,.rule){display:none}
+#game .stick .dial:not(.loaded,.on-beat){background:radial-gradient(#112c411a,#14375550);border:2px solid #f1fbffb8;box-shadow:0 0 0 1px #09204650,inset 0 0 12px #061a3538}
+#game .dial:not(.loaded,.on-beat) .nub{background:#fff;box-shadow:0 0 0 3px #d9efff59,0 1px 5px #092746ad}
+#game .stick span{font-size:clamp(10px,1.45vh,13px);letter-spacing:.045em;background:#0b2648a8;border-radius:7px;padding:2px 7px;text-shadow:none}
+#game .stick .dial{margin-bottom:4px}
+#game[data-sport] .live.instruction{bottom:max(3%,env(safe-area-inset-bottom));border-radius:12px;background:var(--hud);padding:4px 11px 6px;max-width:54vw;text-shadow:none}
+#game .live.instruction:has(#push:not([hidden])){background:transparent;padding:0}
+#game .live.instruction:has(#push:not([hidden])) #hint:not(:empty){background:var(--hud);padding:3px 8px;border-radius:8px}
+#game[data-sport] .instruction #action{font-size:clamp(16px,3.25vh,28px);line-height:1.08}
+#game[data-sport] .instruction #hint{font-size:clamp(11px,1.72vh,16px);line-height:1.16;margin-top:2px;white-space:normal}
+#game .instruction .meter{margin-top:5px}
+#game .range-btn,#game #push{border-radius:13px;min-height:44px}
+#game #curling .curlScores{padding:.55em .75em;min-width:8em}
+#game #curling .curlScores div{margin:.24em 0}
+#game #curling .curlScores strong{font-size:1.22em}
+#game #curling #curlTools{padding:.7em .9em}
+#game #curling #curlTools input{min-height:32px;accent-color:#ffce48}
+@media(max-height:540px){
+ #game .live.st-timer{font-size:16px}
+ #game .live.stats{padding-block:4px}
+ #game .stick{bottom:max(3%,calc(env(safe-area-inset-bottom) + 3px))}
+ #game .live.toast.beat{bottom:auto;top:var(--hud-top)}
+ #game .live.stick .dial{margin-bottom:2px}
+ #game:not([data-phase=gate]) .tools .circle{width:33px;height:33px}
+ #game .live.ice-g{scale:1}
+}
+@media(max-width:690px){
+ #game .live.stats>div{padding-inline:6px}
+ #game .live.stats strong{font-size:16px}
+ #game .live.stats small{font-size:9px}
+ #game .live.toast.beat{font-size:11px;top:52px}
+ #game .live.line{font-size:11px;padding:5px 7px}
+ #game[data-event=jump]:not([data-phase=gate]) .tools #conditions{font-size:11px}
+ .hill-choice a{font-size:11px;min-height:33px}
+}
+
+#game[data-sport=bi] .live.mon{width:clamp(154px,21vw,205px);padding:6px 9px}
+#game[data-sport=bi] .mon-row b{font-size:clamp(20px,3.8vh,32px)}
+#game[data-sport=bi] .mon-row em{font:700 11px Barlow,Arial,sans-serif}
+#game[data-sport=bi] .mon-row .heart em{display:none}
+#game:is([data-sport=ss],[data-sport=st]) .stats>div:first-child{display:block}
+#game .live.instruction:has(#action:empty):has(#hint:empty):has(#push[hidden]):has(#timing[hidden]):has(#balance[hidden]){background:none}
+#game .live.stick .dial:not(.loaded,.on-beat):active{border-color:#9df8ef;box-shadow:inset 0 0 14px #84eeff48}
+#game .live.stick .dial:not(.loaded,.on-beat) .nub{border:1px solid #254e745c}
+@media(max-width:700px){
+ #game:is([data-sport=ss],[data-sport=st]) .stats>div:first-child small{max-width:74px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+}
+
 </style>
   
   
@@ -1217,10 +1292,12 @@ const Russian = {
   "Keep the full inrun for speed.": "Сохраните полный разгон для скорости.",
   "Calm": "Штиль",
   "Nordheim · K120 / HS140 · Bib 50": "Нордхейм · К120 / HS140 · № 50",
+  "Nordheim · K200 / HS225 · Bib 50": "Нордхейм · К200 / HS225 · № 50",
   "First round": "Первый раунд",
   "Start": "Старт",
   "Coach": "Тренер",
   "Gate 6 shortens the ramp by 1.5 m. Jump at least 133 m to earn 5.4 extra points.": "С ворот № 6 разгон короче на 1,5 м. Прыжок на 133 м и дальше даёт 5,4 дополнительных балла.",
+  "Gate 6 shortens the ramp by 1.5 m. Jump at least 214 m to earn 5.4 extra points.": "С ворот № 6 разгон короче на 1,5 м. Прыжок на 214 м и дальше даёт 5,4 дополнительных балла.",
   "Top 30 advance.": "В финал проходят 30 лучших.",
   "Round 1 ·": "1-й раунд ·",
   "pts · Rank": "балла · Место",
@@ -1231,6 +1308,7 @@ const Russian = {
   "Final standings": "Итоги соревнования",
   "Round 1 standings": "Итоги 1-го раунда",
   "Nordheim · K120 / HS140 ·": "Нордхейм · К120 / HS140 ·",
+  "Nordheim · K200 / HS225 ·": "Нордхейм · К200 / HS225 ·",
   "Top 30, ties and qualifying falls advance.": "В финал выходят 30 лучших, участники с равным результатом и прошедшие отбор после падения.",
   "Two scored jumps. A dash means no final jump.": "В зачёт идут два прыжка. Прочерк означает, что второго прыжка не было.",
   "Rank": "Место",
@@ -1249,6 +1327,7 @@ const Russian = {
   "Lift both skis together at the yellow marks.": "Поднимите обе лыжи одновременно у жёлтых отметок.",
   "Use smaller corrections to keep the skis steady.": "Для устойчивости делайте небольшие поправки.",
   "The shorter start needed 133 m for compensation.": "Для компенсации с короткого разгона нужно 133 м.",
+  "The shorter start needed 214 m for compensation.": "Для компенсации с короткого разгона нужно 214 м.",
   "Stable telemark. Hold that split through compression.": "Уверенный телемарк. Сохраняйте разножку при амортизации.",
   "Final · Rank": "Финал · Место",
   "Qualified · Rank": "В финале · Место",
@@ -1741,7 +1820,9 @@ const Jump = (() => {
   const mix = (a, b, t) => a + (b - a) * t;
   const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t));
   const { sin, cos, hypot, sqrt, exp } = Math;
-  const start = -82, bend = 33;
+  const flying=typeof location!=='undefined' && new URLSearchParams(location.search).get('hill')==='fly' && new URLSearchParams(location.search).get('sport')==='jump';
+  const start = flying?-108:-82, bend = 33;
+  const scale=flying?1.62:1;
   const windNames = ['Calm', 'Headwind', 'Tailwind', 'Gusts'];
   const snowNames = ['Clear', 'Light snow', 'Heavy snow'];
   function ramp(x) {
@@ -1750,13 +1831,14 @@ const Jump = (() => {
   }
   const rampGrade = x => .15 - .52 * Math.max(x / bend, -1);
   function hill(x) {
+    x/=scale;
     const d = clamp(x - 96, 0, 72);
-    return 3.5 + .30*x + .36*(x - 12*(1-exp(-x/12))) - .66*d*d/144 - .66*Math.max(0,x-168);
+    return (flying?4:3.5) + scale*(.30*x + .36*(x - 12*(1-exp(-x/12))) - .66*d*d/144 - .66*Math.max(0,x-168));
   }
-  const hillGrade = x => .66 - .36*exp(-x/12) - .66*clamp((x-96)/72);
+  const hillGrade = x => .66 - .36*exp(-x/(12*scale)) - .66*clamp((x/scale-96)/72);
   // Measure along the snow, including the transition to the outrun.
   const tape = [0];
-  for (let i=1; i<=420; i++) tape.push(tape[i-1] + hypot(1,hillGrade(i-.5)));
+  for (let i=1; i<=620; i++) tape.push(tape[i-1] + hypot(1,hillGrade(i-.5)));
   const distance = x => x<=0 ? 0 : mix(tape[Math.floor(x)], tape[Math.floor(x)+1], x%1);
   function mark(m) {
     const i = tape.findIndex(d => d>=m);
@@ -1773,11 +1855,11 @@ const Jump = (() => {
   const signed=(x,max=1)=>clamp(x,-max,max);
   const ski=()=>({x:0,y:0,lift:0,drag:0,load:0});
   // Nordheim K120 / HS140. Wind and start coefficients are local estimates.
-  const hillData={k:120,hs:140,value:1.8,head:4.5,tail:6.75,gate:3.6,spacing:1.5,fallLine:195};
+  const hillData=flying?{k:200,hs:225,base:120,value:1.2,head:7.2,tail:10.8,gate:3.6,spacing:1.5,fallLine:310}:{base:60,k:120,hs:140,value:1.8,head:4.5,tail:6.75,gate:3.6,spacing:1.5,fallLine:195};
   const tenth=n=>Math.round(n*10)/10;
   function points(meters,style,wind,lower){
     const h=hillData;
-    const distancePoints=tenth(60+h.value*(meters-h.k));
+    const distancePoints=tenth(h.base+h.value*(meters-h.k));
     const windPoints=tenth(-wind*(wind>0?h.head:h.tail));
     const gatePoints=lower&&meters>=.95*h.hs?tenth(h.gate*h.spacing):0;
     const score=Math.max(0,tenth(distancePoints+style+windPoints+gatePoints));
@@ -1907,7 +1989,7 @@ const Jump = (() => {
     fly(dt){
       this.air+=dt;
       // Sample the longitudinal wind as the jumper passes successive stations.
-      if(this.windReadings.length<7&&distance(this.x)>=10+20*this.windReadings.length)
+      if(this.windReadings.length<(flying?11:7)&&distance(this.x)>=10+20*this.windReadings.length)
         this.windReadings.push(this.weather.head);
       const {head,side}=this.weather,[l,r]=this.skis;
       const landing=this.stage==='Land';
@@ -2035,7 +2117,7 @@ const Jump = (() => {
       Object.assign(this,points(this.meters,this.style,this.meanWind,this.lower));
     }
   }
-  return {Run,points,hillData,weather,clamp,mix,ease,start,ramp,rampGrade,hill,hillGrade,distance,mark,windNames,snowNames};
+  return {flying,Run,points,hillData,weather,clamp,mix,ease,start,ramp,rampGrade,hill,hillGrade,distance,mark,windNames,snowNames};
 })();
 if (typeof module!=='undefined') module.exports = Jump;
 
@@ -2076,7 +2158,7 @@ const Competition=(()=>{
       this.pending=this.order.filter(e=>e!==this.player);
       this.windAtGate=weather(this.wind,0,this.seed);
       const last=this.player.jumps[0];
-      this.recommend=last?last.meters>=140&&this.windAtGate.head>0:this.windAtGate.head>1.5&&this.snow===0;
+      this.recommend=last?last.meters>=J.hillData.hs&&this.windAtGate.head>0:this.windAtGate.head>1.5&&this.snow===0;
     }
     rival(){
       const e=this.pending.shift();
@@ -2118,7 +2200,7 @@ const Competition=(()=>{
       const need=lead-(n===2?this.player.jumps[0]?.score||0:0);
       const head=this.windAtGate.head,h=J.hillData;
       const wind=-head*(head>0?h.head:h.tail);
-      let d=h.k+(need-60-54-wind)/h.value;
+      let d=h.k+(need-h.base-54-wind)/h.value;
       if(lower&&d>=.95*h.hs)d-=h.gate*h.spacing/h.value;
       return clamp(Math.ceil(d*2)/2,60,h.hs+12);
     }
@@ -3277,7 +3359,7 @@ class Scene extends Snowpack {
     const width=(depth+.332)*1.28;
     const band=(lo,hi,color)=>this.strip(a,b,f,lo,hi,color);
     // Structural triangles are set back from both edges of the jump.
-    for(let x=Math.max(-85,Math.floor((a-5)/5)*5);x<Math.min(0,b+5);x+=5){
+    for(let x=Math.max(Jump.start-3,Math.floor((a-5)/5)*5);x<Math.min(0,b+5);x+=5){
       const X=x+5,y=f(x)+.97,Y=f(X)+.97;
       this.beam(x,y,X,Y+2.54,.227,'#658199','#213952');
       this.beam(x,y+2.54,X,Y,.222);
@@ -3455,26 +3537,26 @@ class Scene extends Snowpack {
       this.strip(a,z,f,1.65,1.86,'#35589b25');
     }
     // With a high camera the cross-lines recede diagonally into the snow.
-    for(let i=20;i<=155;i+=5){
+    for(let i=20;i<=Jump.hillData.hs+15;i+=5){
       const x=Jump.mark(i);
       if(x<a-5||x>b+5)continue;
-      const col=i===120?'#ef4829':i===140?'#ed9a1d':'#4c92c4',w=i===120||i===140?.35:.093;
+      const col=i===Jump.hillData.k?'#ef4829':i===Jump.hillData.hs?'#ed9a1d':'#4c92c4',w=i===Jump.hillData.k||i===Jump.hillData.hs?.35:.093;
       const u=x+half*.41,v=x-half*.41;
       this.line(u,f(u)-half,v,f(v)+half,w,col);
       const y=f(u)-half;
-      this.rect(i===120||i===140?col:'#183956',u-.74,y-1.216,1.48,.949);
+      this.rect(i===Jump.hillData.k||i===Jump.hillData.hs?col:'#183956',u-.74,y-1.216,1.48,.949);
       this.text(i,u,y-.438,.747);
       if(i%10===0&&i<155){
         const X=u+1.94;
         c.save();c.translate(X,f(X)-half-.415);c.rotate(Math.atan(Jump.hillGrade(X)));
         this.text('NORDHEIM',0,0,.413);c.restore();
       }
-      if(i===120||i===140){
+      if(i===Jump.hillData.k||i===Jump.hillData.hs){
         this.pole(u,y,4.14,.084);
         this.rect(col,u-.391,y-4.34,.782,2.88);
         this.rect('#fff',u-.39,y-1.89,.78,.084);
         c.save();c.translate(u+.156,y-3.045);c.rotate(-Math.PI/2);
-        this.text(i===120?'K POINT':'HILL SIZE',0,0,.48);c.restore();
+        this.text(i===Jump.hillData.k?'K POINT':'HILL SIZE',0,0,.48);c.restore();
       }
     }
     this.pools(a,b,f);
@@ -3492,7 +3574,7 @@ class Scene extends Snowpack {
     this.fallLine(a,b);
     // Stand-mounted judges' board becomes live once the judged segment ends.
     if(b>199&&a<218){
-      c.save();c.translate(208,f(208)-half);
+      c.save();c.translate(Jump.flying?326:208,f(Jump.flying?326:208)-half);
       this.rect('#132a43',-7.3,-4.48,14.6,4.4);
       this.rect('#f8bf53',-7.3,-4.48,14.6,.11);
       this.text('N O R D H E I M    /    H S  1 4 0',0,-3.58,.53,'#e7f4ff');
@@ -4326,7 +4408,7 @@ class Inrun {
       const fall=ease((d-7)/14)*(rear?11:8);
       const lip=ease((x+7)/7)*(3.65+.06*d);
       const apron=ease((-x-79)/5);
-      return -Jump.ramp(Math.max(x,-82))-.12+drift*(shoulders+ripple+slope-fall)-lip-apron*.39;
+      return -Jump.ramp(Math.max(x,Jump.start))-.12+drift*(shoulders+ripple+slope-fall)-lip-apron*.39;
     };
     const side=[1.43,1.65,1.89,2.1,2.36,2.73,3.2,3.7,4.25,5,6,7,8,9,11,13,16,20,24,30];
     const cols=side.slice().reverse().map(z=>-z).concat(side);
@@ -4351,7 +4433,7 @@ class Inrun {
       if(i%3===0||z>0)hill.place('Crag'+Math.floor(rnd()*4),x,ground(x,z)-.32,z+.6,1.65,.92,1.35,0,rnd()*3);
     }
     // Snow-capped service stairs with a slim metal handrail, uphill side only.
-    for(let x=Math.max(-82,from);x<Math.min(-10,to);x++){
+    for(let x=Math.max(Jump.start,from);x<Math.min(-10,to);x++){
       for(let j=0;j<2;j++){
         const p=x+j*.5;
         const y=-Jump.ramp(p)+.53;
@@ -4521,7 +4603,7 @@ class Inrun {
     this.state=state;
     const c=this.board.getContext('2d');
     c.fillStyle='#071926';c.fillRect(0,0,512,170);
-    c.fillStyle='#b0ccdf';c.font='bold 36px Arial';c.fillText(Language.t('START   /   HS 140'),24,46);
+    c.fillStyle='#b0ccdf';c.font='bold 36px Arial';c.fillText(Language.t('START   /   HS '+Jump.hillData.hs),24,46);
     c.fillStyle='#ffffff';c.font='bold 86px Arial';c.fillText('0'+state[0],20,137);
     c.fillStyle=['#ff775d','#ffbd47','#76ffae'][lit];c.font='bold 67px Arial';c.fillText(Language.t(state.slice(2)),168,133,328);
     this.display.material.map.needsUpdate=true;
@@ -4633,7 +4715,7 @@ class Hill3D {
     }
     this.approach=new Inrun(view);
     this.boxGeo=new THREE.BoxGeometry();
-    for(let x=-120;x<336;x+=24){
+    for(let x=Jump.flying?-144:-120;x<(Jump.flying?504:336);x+=24){
       this.group=new THREE.Group();this.root.add(this.group);
       this.parts.push({x,group:this.group});this.batches=new Map();this.moving=[];
       if(x<0)this.deck(x);
@@ -4679,7 +4761,7 @@ class Hill3D {
       const m=new THREE.Mesh(wing,feather);m.position.set(-Math.floor((i+1)/2)*1.26,Math.sin(i*4)*.31,(i%2?1:-1)*i*.58);
       m.scale.z=sign;flock.add(m);
     }
-    this.board=this.panel('N O R D H E I M',208,-Jump.hill(208)+2.86,-8.33,10,3.3);
+    const boardX=Jump.flying?326:208;this.board=this.panel('N O R D H E I M',boardX,-Jump.hill(boardX)+2.86,-8.33,10,3.3);
   }
   cable(x){return new THREE.Vector3(x,-.16*x-.0035*x*x-7.9,-32)}
   rand(){this.seed=(1664525*this.seed+1013904223)>>>0;return this.seed/4294967296}
@@ -4752,7 +4834,7 @@ class Hill3D {
   }
   deck(a){
     const f=x=>-Jump.ramp(x),start=this.start;
-    if(a===-120){
+    if(a===(Jump.flying?-144:-120)){
       const y=f(start);
       this.box(start-4.57,y-.19,0,6.86,.35,6.7,this.wood);
       this.box(start-4.57,y+.02,0,6.86,.11,6.68,0xeaf5ff);
@@ -4796,7 +4878,7 @@ class Hill3D {
       return;
     }
     this.approach.mountainside(this,a,a+24);
-    if(a===-96){
+    if(a===(Jump.flying?-120:-96)){
       // Continue the grooves behind the bindings at the upper gate. This
       // section belongs to the track, not the movable gate assembly.
       this.approach.bed(this.group,start-1.25,start,true);
@@ -4846,7 +4928,7 @@ class Hill3D {
       }
       this.box(-.065,-.12,0,.134,.25,3.11,0xf24821);
       this.panel('NORDHEIM',-1.89,-.97,1.59,2.98,.6,-.15,'#193c59');
-      this.panel('HS 140',-1.52,.83,-1.375,1.75,.57,-.17,'#852910');
+      this.panel('HS '+Jump.hillData.hs,-1.52,.83,-1.375,1.75,.57,-.17,'#852910');
     }
     for(let i=0;i<26;i++){
       const x=a+this.rand()*24;
@@ -4856,7 +4938,7 @@ class Hill3D {
   }
   pine(x,y,z,h){this.place('Fir'+Math.floor(this.rand()*3),x,y,z,h*.83,h,h*.83,0,this.rand()*6.28)}
   slope(a){
-    const f=x=>x<0?-3.5-.22*x:-Jump.hill(x);
+    const f=x=>x<0?-Jump.hill(0)-.22*x:-Jump.hill(x);
     const valley=(x,z)=>{
       const d=Math.abs(z);
       const side=Jump.ease((d-11)/15);
@@ -4906,7 +4988,7 @@ class Hill3D {
         if(x%9===0)this.box(x,y+1.36,7.68,.126,.25,.12,0xef4821);
       }
       if(x%24===0)this.tower(x,y,-10);
-      if(x%12===0&&Math.abs(x-208)>9)this.flag(x,y+.5,-8.27,x/12);
+      if(x%12===0&&Math.abs(x-(Jump.flying?326:208))>9)this.flag(x,y+.5,-8.27,x/12);
       if(x>=84){
         for(let row=0;row<4;row++){
           const z=-9.3-1.06*row;
@@ -4915,14 +4997,14 @@ class Hill3D {
         }
       }else if(x%12===6)this.fan(x,y+.32,-8.6,2,1.12);
     }
-    for(let m=20;m<=155;m+=5){
+    for(let m=20;m<=Jump.hillData.hs+15;m+=5){
       const x=Jump.mark(m);
       if(x<a||x>=a+24)continue;
-      const special=m===120||m===140;
+      const special=m===Jump.hillData.k||m===Jump.hillData.hs;
       this.panel(String(m),x,f(x)+1.34,-7.54,1.74,.79,0,special?'#d84620':'#092d43');
       if(special){
         this.box(x,f(x)+2.6,-8,.12,5.2,.12,this.iron);
-        this.box(x,f(x)+4,-8,.96,2.33,.11,m===120?0xed4414:0xffbd18);
+        this.box(x,f(x)+4,-8,.96,2.33,.11,m===Jump.hillData.k?0xed4414:0xffbd18);
       }
     }
     if(a===72){
@@ -4979,7 +5061,7 @@ class Hill3D {
         }
         const wave=Jump.ease((r.x-arm.position.x+44)/31)*(r.fell?.16:1);
         const coach=arm.position.x<0;
-        const waveOff=arm.position.x>-84.25&&s===1?2.24*(1-Jump.ease((r.t-.04)/.55)):0;
+        const waveOff=arm.position.x>Jump.start-2.25&&s===1?2.24*(1-Jump.ease((r.t-.04)/.55)):0;
         arm.rotation.z=coach?-s*(2.77-waveOff+.1*Math.sin(t*2+p)):
           -s*(2.51-1.91*wave+.41*Math.sin(5*t+p));
         arm.rotation.x=coach?.31+.11*Math.cos(p+t):.12;
@@ -5185,7 +5267,7 @@ class Alpine extends Lighting {
         vec2 under=(deck.xz-boots.xz)*vec2(.83,3.8);
         float contact=exp(-dot(under,under)-abs(deck.y-boots.y)*1.45);
         outgoingLight*=mix(vec3(1.),cold*(1.+grain+.031*groove-.48*contact),white);
-        vec3 cabin=deck-vec3(-86.3,36.68,-2.);
+        vec3 cabin=deck-vec3(${(Jump.start-4.3).toFixed(1)},${(36.68-Jump.ramp(Jump.start)+Jump.ramp(-82)).toFixed(2)},-2.);
         float pool=exp(-.082*cabin.x*cabin.x-.53*cabin.z*cabin.z-.14*cabin.y*cabin.y);
         outgoingLight+=vec3(1.,.39,.075)*pool*(.36+.39*night);
         outgoingLight+=white*vec3(.46,.39,.22)*smoothstep(.78,1.,micro.a);
@@ -5333,10 +5415,10 @@ class Alpine extends Lighting {
         float lee=(1.-smoothstep(.13,.68,dune))*fluff;
         diffuseColor.rgb*=shade*mix(vec3(.99,1.,1.055),vec3(.55,.72,.99),lee);
         // Partially buried dye and older ski lines laid down in slope coordinates.
-        if(tape>17. && tape<157.){
+        if(tape>17. && tape<${Jump.hillData.hs+17}.){
           float m=floor(tape/5.+.5)*5.;
-          float width=(m==120.||m==140.)?.155:.045;
-          vec3 dye=m==120.?vec3(.95,.083,.012):m==140.?vec3(1.,.46,.013):vec3(.04,.35,.69);
+          float width=(m==${Jump.hillData.k}.||m==${Jump.hillData.hs}.)?.155:.045;
+          vec3 dye=m==${Jump.hillData.k}.?vec3(.95,.083,.012):m==${Jump.hillData.hs}.?vec3(1.,.46,.013):vec3(.04,.35,.69);
           diffuseColor.rgb=mix(diffuseColor.rgb,dye,stripe(tape-m+.03*(grain-.5),width)*groom*(.80+.16*grain));
         }
         if(tape>80.){
@@ -5346,7 +5428,7 @@ class Alpine extends Lighting {
             diffuseColor.rgb*=1.+(.135*stripe(line-.066,.026)-.19*stripe(line,.043))*smoothstep(88.+j*7.,98.+j*7.,tape);
           }
         }
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.048,.013),stripe(tape-195.,.125)*groom);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.048,.013),stripe(tape-${Jump.hillData.fallLine}.,.125)*groom);
         // The broadcast line: distance needed to take the lead.
         float beatLine=stripe(tape-beat,.13)*step(17.,tape)*groom;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.1,.95,.42),beatLine);
@@ -5398,7 +5480,7 @@ class Alpine extends Lighting {
     this.panes=[];
     for(let i=-2;i<=2;i++){
       const light=new T.Sprite(new T.SpriteMaterial({map:this.halo,color:0xff912b,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));
-      light.position.set(-86.2+i*1.13,-Jump.ramp(-82)+2,-1.76);
+      light.position.set(Jump.start-4.2+i*1.13,-Jump.ramp(Jump.start)+2,-1.76);
       light.scale.set(3.7,4.8,1);this.world.add(light);this.panes.push(light);
     }
   }
@@ -6045,8 +6127,11 @@ const Equipment=(()=>{
  const bonus=(i,n)=>Math.round(slots[i][2]*strength[n])
  const label=(i,n)=>slots[i][3]+' '+(bonus(i,n)>0?'+':'')+bonus(i,n)+'%'
  const coins=n=>'<span class="coins"><i aria-hidden="true">◆</i> '+n+'</span>'
+ const devKey=key+'.testing'
+ let testing=false
+ try{testing=sessionStorage.getItem(devKey)!==null}catch{}
  function load(){
-   const data=read(key)
+   const data=testing?JSON.parse(sessionStorage.getItem(devKey)||'{}'):read(key)
    if(!Number.isSafeInteger(data.coins)||data.coins<0)data.coins=0
    data.racks??={}
    if(!data.racks[rack]){
@@ -6055,6 +6140,7 @@ const Equipment=(()=>{
    }
    return data
  }
+ const balance=()=>testing?Infinity:data.coins
  let data=load(),button,dialog,tab=0,confirm=-1
  const gear=()=>data.racks[rack]
  const paints=new Map(),paid=new WeakMap()
@@ -6089,11 +6175,11 @@ const Equipment=(()=>{
    paints.get(color)()
  }
  function refresh(){
-   if(button)button.innerHTML=t('Shop','Магазин')+' '+coins(data.coins)
+   if(button)button.innerHTML=t('Shop','Магазин')+' '+coins(testing?'DEV ∞':data.coins)
    for(const apply of paints.values())apply()
  }
  function save(){
-   try{localStorage.setItem(key,JSON.stringify(data));refresh();return true}
+   try{(testing?sessionStorage:localStorage).setItem(testing?devKey:key,JSON.stringify(data));refresh();return true}
    catch{data=load();refresh();return false}
  }
  const failed=()=>t('Could not save. Enable site storage.','Не удалось сохранить. Разрешите хранение данных.')
@@ -6115,16 +6201,16 @@ const Equipment=(()=>{
  function render(message=''){
    const {owned,wear}=gear(),next=owned[tab]+1,cost=prices[next]
    const tip=next===tiers.length?t('Top tier unlocked','Высший уровень открыт'):
-     cost>data.coins?t('Coins needed for ','До уровня ')+tiers[next]+' · '+coins(cost-data.coins):
+     cost>balance()?t('Coins needed for ','До уровня ')+tiers[next]+' · '+coins(cost-data.coins):
      t('Select the next tier to upgrade.','Выберите следующий уровень для улучшения.')
    const active=dialog.querySelector(':focus')
    const focus=active?.dataset.slot!=null?'[data-slot="'+tab+'"]':active?.dataset.tier!=null?'[data-tier="'+active.dataset.tier+'"]':'.exit'
-   dialog.innerHTML='<div class="shop-head">'+Winter.sportIcon(sport)+'<h2 id="shopTitle">'+t('Gear shop','Магазин')+'</h2>'+coins(data.coins)+'<button class="exit" aria-label="'+t('Close','Закрыть')+'">×</button></div>'+
+   dialog.innerHTML='<div class="shop-head">'+Winter.sportIcon(sport)+'<h2 id="shopTitle">'+t('Gear shop','Магазин')+'</h2>'+coins(testing?'DEV ∞':data.coins)+'<button class="exit" aria-label="'+t('Close','Закрыть')+'">×</button></div>'+
     '<div class="slots">'+slots.map(([name],i)=>'<button data-slot="'+i+'" aria-pressed="'+(tab===i)+'" style="--tone:'+colors[wear[i]]+'">'+icon(i)+'<span>'+name+'<small>'+tiers[wear[i]]+'</small></span></button>').join('')+'</div>'+
     '<div class="items">'+tiers.map((name,n)=>{
       const selected=wear[tab]===n,locked=n>next,bought=n<=owned[tab],price=prices[n]
       const action=selected?'✓ '+t('Equipped','Выбрано'):bought?t('Equip','Выбрать'):confirm===n?t('Buy','Купить')+' '+coins(price):(locked?lock:'')+coins(price)
-      return '<button class="item" data-tier="'+n+'" data-state="'+(selected?'active':bought?'owned':locked?'locked':confirm===n?'confirm':'next')+'" style="--tone:'+colors[n]+';--value:'+strength[n]*100+'%" aria-pressed="'+selected+'" '+(locked||selected||(!bought&&price>data.coins)?'disabled':'')+'><i>'+['I','II','III','IV','V'][n]+'</i><b>'+name+'</b><span class="effect">'+label(tab,n)+'</span><strong>'+action+'</strong></button>'
+      return '<button class="item" data-tier="'+n+'" data-state="'+(selected?'active':bought?'owned':locked?'locked':confirm===n?'confirm':'next')+'" style="--tone:'+colors[n]+';--value:'+strength[n]*100+'%" aria-pressed="'+selected+'" '+(locked||selected||(!bought&&price>balance())?'disabled':'')+'><i>'+['I','II','III','IV','V'][n]+'</i><b>'+name+'</b><span class="effect">'+label(tab,n)+'</span><strong>'+action+'</strong></button>'
     }).join('')+'</div><p role="status">'+(message||tip)+'</p>'
    if(dialog.open&&active){
      const candidate=dialog.querySelector(focus)
@@ -6132,6 +6218,23 @@ const Equipment=(()=>{
    }
  }
 
+ window.addEventListener('keydown',e=>{
+   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.target?.matches?.('input,textarea,[contenteditable=true]'))return
+   if(e.code!=='Backquote'&&!['~','`'].includes(e.key))return
+   e.preventDefault();e.stopImmediatePropagation()
+   try{
+     if(testing)sessionStorage.removeItem(devKey)
+     else sessionStorage.setItem(devKey,JSON.stringify(read(key)))
+   }catch{return}
+   testing=!testing;data=load();confirm=-1;refresh()
+   if(dialog?.open)render()
+   const notice=document.createElement('div')
+   notice.className='dev-notice';notice.role='status'
+   notice.textContent=testing?t('Developer mode · ∞ coins','Режим разработчика · ∞ монет'):t('Developer mode off','Режим разработчика выключен')
+   document.querySelector('.dev-notice')?.remove()
+   ;(dialog?.open?dialog:document.body).appendChild(notice)
+   setTimeout(()=>notice.remove(),1800)
+ },true)
  function mount(nav){
    button=document.createElement('button');button.className='glass kit-button';nav.appendChild(button)
    dialog=document.createElement('dialog');dialog.className='locker shop';dialog.setAttribute('aria-labelledby','shopTitle');document.body.appendChild(dialog)
@@ -6146,9 +6249,9 @@ const Equipment=(()=>{
      data=load()
      const {owned,wear}=gear()
      if(n>owned[tab]){
-       if(n!==owned[tab]+1||prices[n]>data.coins){confirm=-1;render();return}
+       if(n!==owned[tab]+1||prices[n]>balance()){confirm=-1;render();return}
        if(confirm!==n){confirm=n;render(t('Tap Buy to purchase and equip.','Нажмите «Купить», чтобы приобрести и надеть.'));return}
-       data.coins-=prices[n];owned[tab]=n
+       if(!testing)data.coins-=prices[n];owned[tab]=n
      }
      confirm=-1;wear[tab]=n
      render(save()?t('Equipped','Выбрано')+' · '+label(tab,n):failed())
@@ -6166,8 +6269,8 @@ const Equipment=(()=>{
    if(paid.has(run))return paid.get(run)
    data=load()
    const amount=reward(place,size)
-   data.coins+=amount
-   const receipt='<div class="payout">'+(save()?'+'+coins(amount)+' <span>'+t('Balance','Баланс')+'</span> '+coins(data.coins):failed())+'</div>'
+   if(!testing)data.coins+=amount
+   const receipt=testing?'<div class="payout">DEV ∞</div>':'<div class="payout">'+(save()?'+'+coins(amount)+' <span>'+t('Balance','Баланс')+'</span> '+coins(testing?'DEV ∞':data.coins):failed())+'</div>'
    paid.set(run,receipt)
    return receipt
  }
@@ -6223,7 +6326,7 @@ const Winter=(()=>{
  function register(id,label,mount){events.set(id,{label,mount})}
  const link=key=>{
    const url=new URL(location.href)
-   url.hash='';url.searchParams.delete('format');url.searchParams.delete('length')
+   url.hash='';url.searchParams.delete('hill');url.searchParams.delete('format');url.searchParams.delete('length')
    if(key)url.searchParams.set('sport',key);else url.searchParams.delete('sport')
    return url.href
  }
@@ -6261,7 +6364,7 @@ const Winter=(()=>{
    const page=document.createElement('section');page.className='home hub'
    const info={
      alpine:local('4 disciplines','4 дисциплины'),sliding:local('3 disciplines','3 дисциплины'),skating:local('2 disciplines','2 дисциплины'),
-     jump:'K120 · HS140',bi:local('4 race formats','4 формата гонок'),curl:local('1 or 10 ends','1 или 10 эндов'),
+     jump:local('HS140 · Ski flying HS225','HS140 · Полёты HS225'),bi:local('4 race formats','4 формата гонок'),curl:local('1 or 10 ends','1 или 10 эндов'),
      dh:local('3,020 m · 1 run','3 020 м · 1 спуск'),sg:local('2,010 m · 1 run','2 010 м · 1 спуск'),
      gs:local('1,260 m · 2 runs','1 260 м · 2 спуска'),sl:local('585 m · 2 runs','585 м · 2 спуска'),
      bob:local('Two-man crew','Двойки'),skel:local('Head first','Головой вперёд'),luge:local('Feet first','Ногами вперёд'),
@@ -6403,7 +6506,7 @@ const Winter=(()=>{
    const rows=body.querySelectorAll('.st-row')
    const report=document.createElement('div');report.className='report'
    const tag=document.createElement('div');tag.className='sport-tag'
-   tag.innerHTML=sportIcon(id)+titles[id]
+   tag.innerHTML=sportIcon(id)+(id==='jump'&&Jump.flying?local('Ski Flying','Полёты на лыжах'):titles[id])
    body.prepend(tag);report.appendChild(body)
    if(table||rows.length){
      const list=document.createElement('div');list.className='finish-list'
@@ -6446,6 +6549,24 @@ const Winter=(()=>{
    }
    document.querySelector('.heading').appendChild(nav)
    document.title='Nordheim · '+event.label
+   if(id==='jump'){
+     const choice=document.createElement('nav')
+     choice.className='hill-choice';choice.setAttribute('aria-label',local('Hill','Трамплин'))
+     for(const flying of [false,true]){
+       const a=document.createElement('a'),url=new URL(link('jump'))
+       if(flying)url.searchParams.set('hill','fly')
+       a.href=url.href;a.textContent=flying?local('Ski flying · HS225','Полёты · HS225'):local('Large · HS140','Большой · HS140')
+       if(Jump.flying===flying)a.setAttribute('aria-current','page')
+       choice.appendChild(a)
+     }
+     document.querySelector('.heading').appendChild(choice)
+     if(Jump.flying){
+       document.title='Nordheim · '+local('Ski Flying','Полёты на лыжах')
+       document.querySelector('.heading h1').textContent=local('Ski Flying','Полёты на лыжах')
+       const place=document.querySelector('.heading .location')
+       place.innerHTML=place.innerHTML.replace('K120','K200').replace('К120','К200').replace('HS140','HS225')
+     }
+   }
    event.mount()
    const installed=matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches||navigator.standalone
    $('full').hidden=!!installed&&!document.fullscreenElement
@@ -6475,8 +6596,9 @@ Winter.register('jump','Ski Jumping',() => {
   let announced=null;
   const {Run,clamp,windNames,snowNames,distance}=Jump;
   const times=["Day","Sunset","Dusk","Night"];
-  const prefs={light:1,wind:1,snow:1,guide:true,volume:72,muted:false,sensitivity:100,best:0,
+  const prefs={light:1,wind:1,snow:1,guide:true,volume:72,muted:false,sensitivity:100,best:0,flyingBest:0,
     earlyCue:true,balanceAssist:true,autoLand:false};
+  const bestKey=Jump.flying?'flyingBest':'best';
   const saveKey='nordheim.mobile.1';
   try{Object.assign(prefs,JSON.parse(localStorage.getItem(saveKey)))}catch{}
   const save=()=>{try{localStorage.setItem(saveKey,JSON.stringify(prefs))}catch{}};
@@ -6600,7 +6722,8 @@ Winter.register('jump','Ski Jumping',() => {
     menu=name;resetInput();
     $('overlay').hidden=false;
     for(const el of game.children)if(el!==$('overlay')&&el!==$('rotate'))el.inert=true;
-    $('content').innerHTML=panel(name);
+    const html=panel(name)
+    $('content').innerHTML=Jump.flying?html.replaceAll('K120 / HS140','K200 / HS225').replaceAll('133 m','214 m'):html;
     Winter.decoratePanel(name)
     $('panel').scrollTop=0;
     $('close').hidden=name==='result';
@@ -6669,14 +6792,14 @@ Winter.register('jump','Ski Jumping',() => {
     meet.post(run)
     if(!meet.advances)run.payout=Equipment.finish(run,meet.player.rank,meet.field.length)
     beatTag.classList.remove('show');callout.classList.remove('show');
-    if(!run.fell&&run.meters>prefs.best) {
-      prefs.best=run.meters;record=true;save();
+    if(!run.fell&&run.meters>prefs[bestKey]) {
+      prefs[bestKey]=run.meters;record=true;save();
     }
     updateMenu();
     show('result');
   }
   function updateMenu(){
-    $('best').textContent=prefs.best?prefs.best.toFixed(1):'—';
+    $('best').textContent=prefs[bestKey]?prefs[bestKey].toFixed(1):'—';
     $('speaker').setAttribute('href',prefs.muted?'#muted':'#audio');
     const label=prefs.muted?'Enable sound':'Mute sound';
     $('mute').setAttribute('aria-label',label);$('mute').title=label+' (M)';
@@ -11577,34 +11700,37 @@ const ICE=(()=>{
      const sp=this.sp,t=this.t
      if(sp.start==='paddle'){
        if(!this.pulled)return
-       if(t-this.stepAt<.22)return
+       if(t-this.stepAt<(this.auto?.22:.17))return
+       if(!this.auto)power=.65+.35*clamp(power)
        this.stepAt=t;this.paddles++
        this.v+=sp.stride*power*clamp(1-this.v/sp.vmax,0,1)
        this.emit({type:'paddle'});return
      }
      const gap=t-this.stepAt,same=side===this.lastSide
-     if(gap<.13)return
+     if(gap<.13&&(this.auto||this.strides))return
      // A running step is worth most at a real cadence (~4.3 steps/s).
-     const rhythm=same?.35:clamp(1-abs(gap-.23)*1.6,.45,1)
+     const rhythm=this.auto?(same?.35:clamp(1-abs(gap-.23)*1.6,.45,1)):
+         same?.44:!this.strides?1:clamp(1-max(0,abs(gap-.26)-.075)*.9,.74,1)
+       if(!this.auto)power=.6+.4*clamp(power)
      this.stepAt=t;this.lastSide=side;this.strides++
-     const crew=this.sport==='bob'?1:1
+     
      this.v+=sp.stride*power*rhythm*clamp(1-this.v/sp.vmax,0,1)*clamp(.8+this.v/8,0,1)
      this.emit({type:'step',side})
    }
    // Luge: rock back on the start handles, then pull forward hard.
    pull(power){
      if(this.sport!=='luge'||this.pulled||this.phase!=='push')return
-     this.pulled=true;this.v=2.6+1.9*clamp(power);this.emit({type:'pull',power})
+     if(!this.auto)this.stepAt=this.t;this.pulled=true;this.v=this.auto?2.6+1.9*clamp(power):3.75+.75*clamp(power);this.emit({type:'pull',power})
    }
    readSticks(dt){
      for(let i=0;i<2;i++){
        const y=this.sticks[i].y,was=this.stickWas[i]
        if(this.sport==='luge'&&!this.pulled){
          // Back then forward: the pull. Power from how far back it went.
-         if(y<-.6)this.rock=max(this.rock||0,-y)
-         if(this.rock&&y>.6)this.pull(this.rock)
-       }else if(was<-.35&&y>.35)this.stride(i,clamp((y-was)/1.6,.4,1))
-       if(abs(y)>.35)this.stickWas[i]=y
+         if(y<-.42)this.rock=max(this.rock||0,-y)
+         if(this.rock&&y>.4)this.pull(this.rock)
+       }else if(was<-.26&&y>.26)this.stride(i,clamp((y-was)/1.6,.4,1))
+       if(abs(y)>.26)this.stickWas[i]=y
      }
    }
    at(){
@@ -11639,7 +11765,11 @@ const ICE=(()=>{
      if(this.phase==='push'){
        if(!this.loaded){
          this.readSticks(dt)
-         // Nobody touching the sticks: the crew still pushes, just not well.
+         // Recover a missed beat after the first real push. Never start by itself.
+         if(!this.auto&&(this.strides||this.pulled)&&this.t-this.stepAt>.34){
+           // A steady background effort cannot consume the player's next input.
+           a+=(this.pulled?1.45:1.85)*sp.stride*clamp(1-this.v/sp.vmax)
+         }
          if(this.auto&&this.t-this.stepAt>(sp.start==='paddle'?.28:.26)){
            const pw=this.autoPower||.82
            if(sp.start==='paddle'&&!this.pulled)this.pull(pw)
@@ -13192,7 +13322,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    if(r.phase==='ready'){
      waitT+=dt
      // First swing of a stick starts the push.
-     if(r.sticks.some(k=>Math.abs(k.y)>.5))r.go()
+     if(r.sticks.some(k=>Math.abs(k.y)>.38))r.go()
    }
    if(r.phase==='ride'&&QA&&window.iceAuto)ICE.pilot(r)
    else if(r.phase==='ride'){

@@ -2,6 +2,16 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Ski flying, race HUD and sliding starts
+
+[Ski flying · K200 / HS225](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&hill=fly) is available beside HS140 in Ski Jumping. The hills share gear and settings. Each has its own distance record. The flying hill has a longer approach, landing profile, outrun and distance markers. Its K point scores 120 points and each metre is worth 1.2 points. Gate 6 compensation begins at 214 m. Competitors and the green line use the selected profile.
+
+Press the backquote / tilde key to toggle developer mode. DEV ∞ uses a temporary copy of the wallet and equipment for this browser tab. Buy tiers in order without spending coins. Switching it off discards those purchases. Ordinary race records still count. The shortcut requires a keyboard.
+
+Race overlays use compact translucent panels with lighter touch controls. Stick travel stays the same. Bobsleigh and skeleton allow shorter gestures and a wider range of alternating rhythms. Luge accepts a shallower pull and quicker paddles. After a real first push, a small recovery effort eases gaps between strokes. AI pace and corner physics are unchanged.
+
+Run node flying-test.cjs for the profile and 96 wind, snow, gate, equipment and input combinations. After packaging, node flying-browser.cjs checks the two-round event. Run node hud-browser.cjs jump gs sl sg dh bi bob skel luge st ss curl for the temporary wallet and phone layout previews.
+
 ## Mobile event menus, equipment and results
 
 Event menus carry the home screen icons and sport colors into each venue. Race briefings, distance choices and pause menus use light panels with the main action in gold. On small screens the ski jumping weather selector sits below the utility buttons.
