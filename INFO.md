@@ -2,6 +2,14 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Mobile event menus, equipment and results
+
+Event menus carry the home screen icons and sport colors into each venue. Race briefings, distance choices and pause menus use light panels with the main action in gold. On small screens the ski jumping weather selector sits below the utility buttons.
+
+The equipment shop shows all three slots, equipped tiers, stat changes and the coin shortfall for the next purchase. Prices, saved equipment and race rewards are unchanged. Results keep the next action visible while the summary and standings scroll separately. The standings highlight the player and bring their row into view. Curling keeps its own compact match panel over the ice.
+
+Run node package-mobile.cjs before node venue-ui.cjs. The latter checks the Russian event screens and all three shop slots in each event at 568 × 320 using a temporary browser profile. Follow up on physical phones with display cutouts and larger text enabled.
+
 ## Sport selection and camera polish
 
 The [home screen](https://nyyse.github.io/nordheim-ski-jumping/) now fits six sport tiles on a phone. Select [Alpine Skiing](https://nyyse.github.io/nordheim-ski-jumping/#alpine) for Downhill, Super-G, Giant Slalom or Slalom. [Sliding Sports](https://nyyse.github.io/nordheim-ski-jumping/#sliding) groups Bobsleigh, Skeleton and Luge. [Ice Skating](https://nyyse.github.io/nordheim-ski-jumping/#skating) groups Short Track and Speed Skating. Ski Jumping, Biathlon and Curling open directly. Existing sport URLs still work.

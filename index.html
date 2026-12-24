@@ -798,6 +798,218 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 #game .events>*:focus-visible{outline:2px solid #ffd343;outline-offset:-3px}
 @media(max-height:410px),(max-width:600px){.pick-copy em span:not(:only-child){display:none}}
 
+/* Shared surfaces in the individual venues */
+#game,.locker{--ink:#10294f;--muted:#466385;--accent:#155cb4;--tint:#dfedff;--line:#d9e5f3;--paper:linear-gradient(124deg,#fff 18%,#edf5ff);--lift:0 9px 28px #061b4042}
+#game:is([data-sport=bob],[data-sport=skel],[data-sport=luge]){--accent:#af3440;--tint:#ffe4df}
+#game:is([data-sport=st],[data-sport=ss]){--accent:#006875;--tint:#d6f4f3}
+#game[data-sport=bi]{--accent:#14684e;--tint:#dbf6e6}
+#game[data-sport=jump]{--accent:#5540a3;--tint:#ece5ff}
+#game[data-sport=curl]{--accent:#aa460b;--tint:#ffebce}
+#game .heading{--unit:clamp(11px,1.8vh,16px);--badge:clamp(48px,8vh,76px);font-size:var(--unit);padding:1em 1.15em;border:1px solid #fff9;border-radius:1.35em;background:var(--paper);box-shadow:var(--lift);color:var(--ink);text-shadow:none;max-width:calc(100vw - 2 * var(--pad));pointer-events:auto}
+.heading .venue-badge,.sport-tag .sport-mark,.shop-head .sport-mark,#curlMenu .sport-mark{color:var(--accent);background:var(--tint);border-radius:50%;flex:none}
+.heading .venue-badge{display:grid;place-items:center;width:var(--badge);height:var(--badge);position:absolute;top:1.3em;left:1em}
+#game .heading :is(h1,.eyebrow,.location){margin-left:calc(var(--badge) + 12px);text-shadow:none}
+#game .heading .eyebrow{font-size:inherit;letter-spacing:.12em;color:var(--accent);gap:.4em;justify-content:space-between}
+.heading .eyebrow>svg{display:none}
+#game .heading .language{height:2.2em;background:#e1ebf8;border-color:#cddbfa;color:var(--ink);font-size:max(12px,1em);padding-inline:.55em}
+#game .heading h1{font-size:clamp(29px,5.6vh,54px);margin-block:.035em;line-height:1.04;margin-left:calc(var(--badge) + 12px)}
+#game:lang(ru) .heading h1{font:900 clamp(21px,min(3.15vw,4.3vh),44px)/1.08 Arial,sans-serif;letter-spacing:-.04em}
+#game .heading .location{font-size:max(12px,1.08em);color:var(--muted);margin-left:calc(var(--badge) + 12px)}
+#game .events{padding:0;margin-top:1em;max-width:none;gap:.5em;overflow:visible}
+#game .events :is(a,button){flex:1 0 auto;justify-content:center;font:700 max(13px,1.06em) Barlow,Arial,sans-serif;border-radius:.8em;background:#e3edf9;color:var(--ink);height:clamp(37px,5vh,48px);padding:0 .9em;border:none;box-shadow:none;gap:.4em}
+#game .events .kit-button{background:var(--ink);color:white}
+#game .events .kit-button .coins{color:#ffda66}
+#game .events .family-link{color:var(--accent);background:var(--tint)}
+#game .bi-formats{gap:.4em;margin-top:.55em;max-width:41em}
+#game .bi-formats>*{background:#e4edf9;color:var(--ink);height:2.8em;padding:0 .68em;display:inline-flex;align-items:center;justify-content:center;flex:auto;font-size:max(12px,1em);border:none}
+#game .bi-formats [aria-current=page]{background:var(--accent);color:white}
+#game .bi-formats button{background:#ffeeac}
+#game .bi-formats span{background:none}
+#game footer{bottom:max(3.8vh,env(safe-area-inset-bottom));gap:12px}
+#game .record{gap:.65em;padding:.65em 1em;text-shadow:none;background:#0d274aed;border:1px solid #fff4;border-radius:15px;box-shadow:var(--lift)}
+#game .record small{color:#c9dcf4;letter-spacing:.08em}
+#game .record strong{font-size:clamp(20px,3.9vh,36px);line-height:1}
+#game .gate-help button,#game .tools button.gate{background:#0d274aed}
+#game .gate-help button{height:clamp(40px,6vh,58px);border-radius:12px}
+#game #start,#game #panel .actions button,#curling .curlGo{border-radius:12px}
+#game #start{min-height:clamp(46px,7vh,68px)}
+#game #panel .actions{gap:9px}
+#game #panel .actions button{min-height:43px;white-space:normal;line-height:1.1}
+#game :is(.events,.bi-formats,.gate-help,.actions) :is(button,a):active,.shop button:enabled:active{transform:scale(.975)}
+@media(hover:hover){#game :is(.events,.bi-formats) :is(button,a):hover{box-shadow:inset 0 0 0 2px #6299d8}}
+/* Shop */
+dialog.shop{max-height:calc(100dvh - max(16px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));width:min(652px,95vw);border:1px solid white;background:var(--paper);box-shadow:var(--lift);color:var(--ink);padding:clamp(12px,2.6vh,23px)}
+dialog.shop::backdrop{background:#04173791;backdrop-filter:blur(5px)}
+.shop .sport-mark,#curlMenu .sport-mark,.sport-tag .sport-mark{width:42px;height:42px;padding:5px}
+.shop .shop-head{gap:10px}
+.shop .shop-head>.coins{border-radius:30px;padding:.42em .85em;background:#ffedb2;color:#543a09}
+.shop .exit{height:40px;width:40px}
+.shop .slots{gap:7px;margin-block:14px}
+.shop .slots button{display:flex;text-align:left;justify-content:center;gap:9px;padding:10px 5px;min-width:0;line-height:1.12}
+.shop .gear-icon{width:27px;height:27px}
+.shop .slots small{margin-top:3px;letter-spacing:.02em}
+.shop .items{gap:6px}
+.shop .item{grid-template-columns:35px 1fr 1.65fr minmax(106px,auto);gap:12px;border-radius:12px;padding:9px 11px;min-height:54px;font-size:15px;color:var(--ink)}
+.shop .item>i{transform:none;height:31px;border-radius:8px;font-size:17px}
+.shop .item .effect{color:#375477;font-size:.92em}
+.shop .effect:after{content:'';display:block;margin-top:4px;width:90%;height:4px;border-radius:6px;background:linear-gradient(to right,var(--tone) var(--value),#dae5f3 var(--value))}
+.shop .item strong{display:flex;align-items:center;justify-content:center;gap:5px;font-size:14px;padding:6px 10px;border-radius:8px;background:#edf2fa}
+.shop .item strong svg{width:15px;height:15px}
+.shop .item:disabled[aria-pressed=false]{opacity:1;color:#5e718a}
+.shop .item[data-state=locked]{background:#f7f9fc}
+.shop .item[aria-pressed=true]{background:#e6f7f2;border-color:#5fb89f}
+.shop .item[aria-pressed=true] strong{color:#075840;background:#c2efdf}
+.shop .item:enabled strong{background:#194a88;color:white}
+.shop .item[data-state=confirm]{border-color:#cf930e;background:#fff9e9}
+.shop .item[data-state=confirm] strong{background:#ffd44e;color:var(--ink)}
+.shop [role=status]{color:var(--muted);font-size:14px;margin:12px 0 0}
+.shop button:focus-visible{outline:3px solid #3286ec;outline-offset:1px}
+/* Score sheets */
+#game #overlay:has(.report){padding:max(9px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(9px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#game #panel:has(.report){background:var(--paper);border:1px solid #fffe;color:var(--ink);padding:0;width:min(100%,640px);border-radius:22px;box-shadow:var(--lift);overflow:hidden}
+#game #panel:has(.finish-list){width:min(100%,860px)}
+#game #panel:has(.report) #content{display:flex;flex-direction:column;max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.report{min-height:0;display:flex;padding:clamp(16px,3vh,28px);gap:20px}
+.finish-body,.finish-list{flex:1;min-width:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+.sport-tag{display:flex;align-items:center;gap:10px;letter-spacing:.08em;font:700 15px Barlow,Arial,sans-serif;color:var(--accent);text-transform:uppercase;margin-bottom:12px}
+#game #panel .report h2{font:400 clamp(32px,6vh,56px)/1.05 Race,Impact,sans-serif;color:var(--ink);margin:.15em 0;overflow-wrap:anywhere}
+#game:lang(ru) #panel .report h2{font:900 clamp(23px,4vh,40px)/1.07 Arial,sans-serif;letter-spacing:-.03em}
+#game #panel .report :is(p,.feats,small,summary,th,td){color:var(--muted)}
+#game #panel .report p{font-size:16px;line-height:1.35;margin:.55em 0}
+.report b,.report .summary .tally{color:var(--ink)}
+.report .grades{border-color:var(--line)}
+.report .marks div{background:var(--tint)}
+.report .summary .dropped b{color:#687d97}
+.report summary{font-weight:700}
+.report .marks,.report .grades{gap:5px}
+#game #panel .report+.actions{margin:0;padding:14px 20px 18px;flex:none;background:white;border-top:1px solid var(--line)}
+#game #panel .report+.actions button:not(.primary),#curling #curlMenu button+button{background:#e1ecfa;border:none;color:var(--ink);box-shadow:none}
+.report .payout,#curlMenu .payout{display:flex;gap:6px;border:1px solid #f4d780;background:#fff2ce;color:#684200;padding:10px 12px;border-radius:12px;margin:12px 0;font-variant-numeric:tabular-nums}
+.report .payout>span:nth-child(2),#curlMenu .payout>span:nth-child(2){color:#705319;margin-left:8px}
+.finish-list{background:white;border:1px solid var(--line);border-radius:14px;max-height:52vh;scrollbar-color:#9bb2d0 transparent}
+.report :is(.gs-ranks,.field){max-height:none;overflow:visible;background:none;padding:0}
+.report :is(.gs-ranks div,.st-row){display:flex;justify-content:space-between;align-items:center;margin:0;gap:6px;font-size:16px;padding:11px 14px;border-bottom:1px solid #e6eef8}
+.report :is(.gs-ranks div,.st-row):nth-child(even){background:#f1f6fc}
+.report :is(.gs-ranks div.me,.st-row.mine,.field .mine){background:#ffedac;color:var(--ink);box-shadow:inset 4px 0 #f4ad0a}
+.report .gs-ranks i{opacity:1;color:#5a728e}
+.report .gs-ranks b{white-space:nowrap}
+#panel:has(.report) #close{z-index:2;background:#10294f}
+#game #curlMenu{background:var(--paper);color:var(--ink);border:1px solid white;box-shadow:var(--lift);border-radius:19px;padding:1.22em;max-height:80dvh;overflow:auto;touch-action:pan-y}
+#curlMenu .sport-mark{float:left;margin-right:10px}
+#game #curlMenu p{color:var(--muted)}
+#game #curlMenu small{color:var(--accent);letter-spacing:.06em}
+#game #curlMenu button{min-height:41px;border-radius:11px}
+@media(min-aspect-ratio:13/10){#game #curlMenu{width:clamp(251px,32vw,370px)}}
+
+@media(max-height:540px){
+ #game .heading{padding:9px 11px;border-radius:15px;--badge:43px}
+ #game .heading h1{font-size:26px}
+ #game .heading .eyebrow{font-size:10px}
+ #game .heading .location{font-size:12px}
+ #game .heading .language{height:24px}
+ #game .events{margin-top:8px}
+ #game .events :is(a,button){font-size:12px;min-height:33px;height:34px}
+ #game .bi-formats>*{height:32px}
+ #game footer{bottom:max(10px,env(safe-area-inset-bottom))}
+ #game .record{padding:6px 10px;font-size:12px;gap:7px}
+ #game .record svg{width:22px;height:22px}
+ #game .record small{font-size:10px}
+ #game .record strong{font-size:18px}
+ #game #start{min-height:41px}
+ #game .gate-help button{font-size:13px;padding:0 12px;height:38px}
+ dialog.shop{padding:9px 14px;border-radius:17px}
+ .shop .sport-mark,.sport-tag .sport-mark{width:33px;height:33px}
+ .shop .exit{width:34px;height:34px}
+ .shop .slots{margin:6px 0}
+ .shop .slots button{padding:6px 3px;font-size:14px}
+ .shop .slots small{margin-top:1px}
+ .shop .items{gap:3px}
+ .shop .item{padding:3px 9px;min-height:clamp(34px,10.3vh,45px);grid-template-columns:29px 1fr 1.65fr minmax(98px,auto)}
+ .shop .item>i{height:26px}
+ .shop .item strong{padding:4px 7px}
+ .shop .item b{font-size:15px}
+ .shop [role=status]{margin-top:6px;font-size:13px}
+ .report{padding:12px 15px;gap:14px}
+ .sport-tag{margin-bottom:6px;font-size:13px}
+ #game #panel .report h2{font-size:30px}
+ #game #panel .report p{font-size:14px;line-height:1.24;margin:.42em 0}
+ .finish-list{max-height:66vh}
+ .report :is(.gs-ranks div,.st-row){font-size:14px;padding:8px 10px}
+ #game #panel .report+.actions{padding:8px 14px 11px;margin:0}
+ #game #panel .report+.actions button{font-size:15px;min-height:39px;padding:.42em}
+ .report .payout{padding:6px;margin:7px 0;font-size:15px}
+ .report .summary .grades{margin:6px 0;padding:6px 0}
+ .report .grades strong{font-size:18px}
+ .report .summary summary{font-size:13px}
+ #game #curlMenu{padding:12px}
+ #game #curlMenu p{margin-block:7px}
+ #game #curlMenu button{min-height:36px}
+}
+@media(max-width:690px) and (orientation:landscape){
+ #game .heading{--badge:38px}
+ #game .heading .location{font-size:11px}
+ #game .heading h1{font-size:23px}
+ #game:lang(ru) .heading h1{font-size:18px}
+ #game .events :is(a,button){padding:0 8px}
+ #game .bi-formats{max-width:395px}
+ #game .bi-formats>*{font-size:11px}
+ #game footer{gap:6px}
+ #game .gate-help{gap:4px}
+ #game .gate-help button{padding:0 9px;font-size:12px}
+ #game #start{min-width:0;padding-inline:15px;font-size:17px}
+ .shop .item{gap:6px}
+ .shop .item .effect{font-size:12px}
+ .shop .slots button{font-size:13px}
+ .shop .gear-icon{width:22px}
+}
+@media(max-width:519px){
+ .shop .slots button{flex-direction:column;gap:3px;text-align:center;font-size:12px;overflow-wrap:anywhere}
+ .shop .slots small{font-size:9px}
+ .shop .item{grid-template-columns:28px 1fr auto;gap:3px 8px;padding:8px}
+ .shop .item i,.shop .item strong{grid-row:1/3}
+ .shop .item strong{grid-column:3;padding:6px;font-size:12px}
+ .shop .item .effect{grid-column:2;font-size:12px}
+ .shop .item b{font-size:14px}
+ .shop .shop-head{gap:6px}
+ .shop .shop-head h2{font-size:22px}
+ .shop .sport-mark{width:32px;height:32px}
+ .shop .shop-head>.coins{font-size:14px}
+ .report{flex-direction:column}
+ .report>*{flex:auto}
+ .finish-list{max-height:36vh}
+}
+
+
+#game .heading .language{width:auto}
+#game #panel[data-view=standings] .finish-list{margin-top:44px}
+#game #panel:is([data-view=brief],[data-view=select],[data-view=controls],[data-view=pause],[data-view=assists],[data-view=weather],[data-view=settings]){
+ background:var(--paper);color:var(--ink);border:1px solid white;box-shadow:var(--lift);border-radius:20px;text-shadow:none
+}
+#panel:is([data-view=brief],[data-view=select],[data-view=controls],[data-view=pause],[data-view=assists],[data-view=weather],[data-view=settings]){
+ & :is(p,small,li){color:var(--muted)}
+ & :is(h2,b,strong){color:var(--ink)}
+ & button:not(.primary,.switch){background:#dfebfb;color:var(--ink);box-shadow:none;border-color:#c9d9ef}
+ & .row{border-color:var(--line)}
+ & h3 svg{color:var(--accent)}
+ & button[aria-pressed=true]:not(.switch){color:white;background:var(--accent)}
+ & .actions{position:sticky;bottom:0;background:#f6faff;padding-block:6px}
+}
+@media(max-width:940px){
+ #game[data-event=jump] .tools #conditions{position:absolute;right:0;top:calc(100% + 7px);width:max-content}
+}
+@media(max-height:340px){
+ dialog.shop{padding-block:6px}
+ .shop .slots{margin-block:4px}
+ .shop .item{min-height:33px}
+ .shop [role=status]{margin-top:4px}
+}
+
+#game #panel .report th{background:#e4effc;color:var(--ink)}
+#game #panel .report td{border-color:var(--line)}
+#game #panel .report .mine td{color:var(--ink);font-weight:700}
+#game #panel .report .reward{color:#8b5500}
+@media(max-height:540px){#game #panel[data-view=standings] .finish-list{margin-top:36px}}
+
 </style>
   
   
@@ -5885,25 +6097,51 @@ const Equipment=(()=>{
    catch{data=load();refresh();return false}
  }
  const failed=()=>t('Could not save. Enable site storage.','Не удалось сохранить. Разрешите хранение данных.')
- function render(message=''){
-   const {owned,wear}=gear()
-   dialog.innerHTML='<div class="shop-head"><h2>'+t('Gear shop','Магазин')+'</h2>'+coins(data.coins)+'<button class="exit" aria-label="'+t('Close','Закрыть')+'">×</button></div>'+
-   '<div class="slots">'+slots.map(([name],i)=>'<button data-slot="'+i+'" aria-pressed="'+(tab===i)+'" style="--tone:'+colors[wear[i]]+'">'+name+'<small>'+tiers[wear[i]]+'</small></button>').join('')+'</div>'+
-   '<div class="items">'+tiers.map((name,n)=>{
-     const selected=wear[tab]===n,locked=n>owned[tab]+1,bought=n<=owned[tab],price=prices[n]
-     const action=selected?'✓':bought?t('Equip','Выбрать'):confirm===n?t('Buy','Купить')+' '+coins(price):coins(price)
-     return '<button class="item" data-tier="'+n+'" style="--tone:'+colors[n]+'" aria-pressed="'+selected+'" '+(locked||selected||(!bought&&price>data.coins)?'disabled':'')+'><i>'+['I','II','III','IV','V'][n]+'</i><b>'+name+'</b><span>'+label(tab,n)+'</span><strong>'+action+'</strong></button>'
-   }).join('')+'</div><p role="status">'+(message||(sport==='curl'?t('Finish matches for coins. Upgrades apply to red only.','Играйте матчи за монеты. Улучшения действуют для красных.'):t('Earn coins by placing in races. Upgrade each slot in order.','Занимайте места в гонках. Улучшайте предметы по порядку.')))+'</p>'
+ const slotTypes=alpine?['ski','pole','suit']:sport==='jump'?['ski','suit','boot']:sport==='bi'?['ski','pole','rifle']:sport==='curl'?['boot','glove','broom']:['ss','st'].includes(sport)?['blade','suit','helm']:['sled','suit','helm']
+ const gearPath={
+   ski:'M4 26L15 5Q17 1 18 6L8 28ZM14 26L25 5Q27 1 28 6L18 28Z',
+   pole:'M7 4L23 28M5 7L10 3M18 26L23 23M25 4L9 28M22 3L27 7M9 23L14 26',
+   suit:'M11 4Q16 12 21 4L29 9L26 15L22 13V27H10V13L6 15L3 9Z M16 8V19',
+   boot:'M6 5H16L17 15L26 20Q29 21 28 26H5V18Z M6 22H27M12 13H17M13 17H20',
+   rifle:'M3 24L10 17L13 18L27 4L29 6L16 20L17 23L13 24L10 22L6 28ZM13 13L20 6M16 11L18 13',
+   helm:'M4 20Q2 5 16 5Q27 5 29 18H17L20 25H9ZM9 11L13 9M22 18L25 23H20',
+   blade:'M6 4H15L18 13L27 16V20H5ZM4 27H27L30 24M10 20V27M22 20V27M13 13L17 11',
+   sled:'M3 11L21 14Q27 15 29 22L7 19ZM4 24L13 25M18 26L27 27M8 11V7H13L17 13',
+   glove:'M10 26L4 15Q4 12 7 13L10 16V6Q12 2 14 6V12V4Q16 1 18 4V12V6Q20 3 22 6V14V9Q25 6 26 10L25 22L22 27Z',
+   broom:'M25 3L14 20M4 20L8 16L22 24L19 29Z'
  }
+ const icon=i=>'<svg class="gear-icon" viewBox="0 0 32 32" aria-hidden="true"><path d="'+gearPath[slotTypes[i]]+'"/></svg>'
+ const lock='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 018 0V10M12 14V17"/></svg>'
+ function render(message=''){
+   const {owned,wear}=gear(),next=owned[tab]+1,cost=prices[next]
+   const tip=next===tiers.length?t('Top tier unlocked','Высший уровень открыт'):
+     cost>data.coins?t('Coins needed for ','До уровня ')+tiers[next]+' · '+coins(cost-data.coins):
+     t('Select the next tier to upgrade.','Выберите следующий уровень для улучшения.')
+   const active=dialog.querySelector(':focus')
+   const focus=active?.dataset.slot!=null?'[data-slot="'+tab+'"]':active?.dataset.tier!=null?'[data-tier="'+active.dataset.tier+'"]':'.exit'
+   dialog.innerHTML='<div class="shop-head">'+Winter.sportIcon(sport)+'<h2 id="shopTitle">'+t('Gear shop','Магазин')+'</h2>'+coins(data.coins)+'<button class="exit" aria-label="'+t('Close','Закрыть')+'">×</button></div>'+
+    '<div class="slots">'+slots.map(([name],i)=>'<button data-slot="'+i+'" aria-pressed="'+(tab===i)+'" style="--tone:'+colors[wear[i]]+'">'+icon(i)+'<span>'+name+'<small>'+tiers[wear[i]]+'</small></span></button>').join('')+'</div>'+
+    '<div class="items">'+tiers.map((name,n)=>{
+      const selected=wear[tab]===n,locked=n>next,bought=n<=owned[tab],price=prices[n]
+      const action=selected?'✓ '+t('Equipped','Выбрано'):bought?t('Equip','Выбрать'):confirm===n?t('Buy','Купить')+' '+coins(price):(locked?lock:'')+coins(price)
+      return '<button class="item" data-tier="'+n+'" data-state="'+(selected?'active':bought?'owned':locked?'locked':confirm===n?'confirm':'next')+'" style="--tone:'+colors[n]+';--value:'+strength[n]*100+'%" aria-pressed="'+selected+'" '+(locked||selected||(!bought&&price>data.coins)?'disabled':'')+'><i>'+['I','II','III','IV','V'][n]+'</i><b>'+name+'</b><span class="effect">'+label(tab,n)+'</span><strong>'+action+'</strong></button>'
+    }).join('')+'</div><p role="status">'+(message||tip)+'</p>'
+   if(dialog.open&&active){
+     const candidate=dialog.querySelector(focus)
+     ;(candidate?.disabled?dialog.querySelector('[aria-pressed=true][data-slot]'):candidate)?.focus({preventScroll:true})
+   }
+ }
+
  function mount(nav){
    button=document.createElement('button');button.className='glass kit-button';nav.appendChild(button)
-   dialog=document.createElement('dialog');dialog.className='locker shop';document.body.appendChild(dialog)
+   dialog=document.createElement('dialog');dialog.className='locker shop';dialog.setAttribute('aria-labelledby','shopTitle');document.body.appendChild(dialog)
    dialog.addEventListener('keydown',e=>e.stopPropagation())
-   button.onclick=()=>{data=load();confirm=-1;refresh();render();dialog.showModal()}
+   button.onclick=()=>{data=load();confirm=-1;refresh();render();dialog.showModal();dialog.scrollTop=0}
    dialog.onclick=e=>{
      const b=e.target.closest('button');if(!b||b.disabled)return
      if(b.classList.contains('exit')){dialog.close();return}
      if(b.dataset.slot!=null){tab=+b.dataset.slot;confirm=-1;render();return}
+     if(b.dataset.tier==null)return
      const n=+b.dataset.tier
      data=load()
      const {owned,wear}=gear()
@@ -6152,10 +6390,47 @@ const Winter=(()=>{
    document.addEventListener('pointerup',update,{passive:true})
    update()
  }
+ function decoratePanel(type){
+   const panel=$('panel'),content=$('content'),id=params.get('sport')
+   panel.dataset.view=type
+   panel.scrollTop=0
+   if(type!=='result'&&type!=='standings')return
+   const actions=content.querySelector('.actions')
+   if(!actions||actions.parentNode!==content)return
+   const body=document.createElement('div');body.className='finish-body'
+   while(content.firstChild!==actions)body.appendChild(content.firstChild)
+   const table=body.querySelector('.gs-ranks,.field')
+   const rows=body.querySelectorAll('.st-row')
+   const report=document.createElement('div');report.className='report'
+   const tag=document.createElement('div');tag.className='sport-tag'
+   tag.innerHTML=sportIcon(id)+titles[id]
+   body.prepend(tag);report.appendChild(body)
+   if(table||rows.length){
+     const list=document.createElement('div');list.className='finish-list'
+     list.setAttribute('aria-label',local('Standings','Результаты'));list.tabIndex=0
+     if(table)list.appendChild(table)
+     else list.append(...rows)
+     report.appendChild(list)
+     const me=list.querySelector('.me,.mine')
+     requestAnimationFrame(()=>{
+       if(!me||!me.isConnected)return
+       const dy=me.getBoundingClientRect().top-list.getBoundingClientRect().top
+       if(dy+me.offsetHeight>list.clientHeight)list.scrollTop=dy-list.clientHeight*.45
+     })
+   }
+   content.prepend(report)
+   if(body.scrollHeight>body.clientHeight)body.tabIndex=0
+   if(!panel.contains(document.activeElement))actions.querySelector('.primary')?.focus({preventScroll:true})
+ }
+
  function boot(){
    if(!events.has(params.get('sport')))return home()
    const id=params.get('sport')
    const event=events.get(id)
+   $('game').dataset.event=id
+   const badge=document.createElement('span')
+   badge.className='venue-badge';badge.innerHTML=sportIcon(id)
+   document.querySelector('.heading').prepend(badge)
    $('game').dataset.sport=Object.hasOwn(AlpineEvents,id)?'gs':id
    const nav=document.createElement('nav');nav.className='events';nav.setAttribute('aria-label','Choose sport')
    const back=document.createElement('a');back.href=link('');back.className='glass home-link'
@@ -6186,7 +6461,7 @@ const Winter=(()=>{
    }catch{}
    keepAwake($('game'))
  }
- return {register,boot,fullscreen,Clock,keyset,controls,measure,meter,$}
+ return {register,boot,sportIcon,decoratePanel,fullscreen,Clock,keyset,controls,measure,meter,$}
 })()
 
 </script>
@@ -6326,6 +6601,7 @@ Winter.register('jump','Ski Jumping',() => {
     $('overlay').hidden=false;
     for(const el of game.children)if(el!==$('overlay')&&el!==$('rotate'))el.inert=true;
     $('content').innerHTML=panel(name);
+    Winter.decoratePanel(name)
     $('panel').scrollTop=0;
     $('close').hidden=name==='result';
     $('content').querySelector('.primary')?.focus({preventScroll:true});
@@ -8442,6 +8718,7 @@ for(const [key,[name]] of Object.entries(AlpineEvents))Winter.register(key,name,
    modal=id;paused=true;clear();$('overlay').hidden=false
    $('close').hidden=id==='result'
    $('content').innerHTML='<h2 id="panelTitle">'+title+'</h2>'+body+'<div class="actions">'+buttons.map(([action,label],i)=>'<button data-act="'+action+'" class="'+(i===buttons.length-1?'primary':'alt')+'">'+label+'</button>').join('')+'</div>'
+    Winter.decoratePanel(id)
  }
  function menu(){
    r=new GS.Run();r.phase='menu';game.dataset.phase='gate';first=0;hut=null;hide()
@@ -10724,6 +11001,7 @@ Winter.register('bi','Biathlon',()=>{
    modal=id;paused=true;clear();$('overlay').hidden=false
    $('close').hidden=id==='result'
    $('content').innerHTML='<h2 id="panelTitle">'+title+'</h2>'+body+'<div class="actions">'+buttons.map(([action,label],i)=>'<button data-act="'+action+'" class="'+(i===buttons.length-1?'primary':'alt')+'">'+label+'</button>').join('')+'</div>'
+    Winter.decoratePanel(id)
  }
  function menu(){
    r=new BI.Run();r.phase='menu';game.dataset.phase='gate';hut=null;hide()
@@ -12788,6 +13066,7 @@ const SliderModel={"scale":8.333333333333333e-05,"bones":[{"name":"pelvis","pare
    modal=id;paused=true;clear();$('overlay').hidden=false
    $('close').hidden=id==='result'
    $('content').innerHTML='<h2 id="panelTitle">'+title+'</h2>'+body+'<div class="actions">'+buttons.map(([action,label],i)=>'<button data-act="'+action+'" class="'+(i===buttons.length-1?'primary':'alt')+'">'+label+'</button>').join('')+'</div>'
+    Winter.decoratePanel(id)
  }
  const medals=()=>{const m=prefs.medals||{};return ['gold','silver','bronze'].map(k=>m[k]?' <i class="dot '+k+'"></i>'+m[k]:'').join('')}
  function menu(){
@@ -13994,6 +14273,7 @@ for(const [id,label,track] of [['st','Short Track',Short],['ss','Speed Skating',
  function show(id,h,body,actions){
    modal=id;$('overlay').hidden=false;$('panel').scrollTop=0
    $('content').innerHTML='<h2 id="panelTitle">'+h+'</h2>'+body+'<div class="actions">'+actions.map(([a,label],i)=>'<button class="'+(i===actions.length-1?'primary':'glass')+'" data-act="'+a+'">'+label+'</button>').join('')+'</div>'
+    Winter.decoratePanel(id)
  }
  function hide(){modal='';$('overlay').hidden=true}
  function clear(){keys.clear();for(const a of input)a.fill(0);for(const s of sticks)s.pointer=null}
@@ -14860,7 +15140,7 @@ Winter.register('curl',Language.ru?'Кёрлинг':'Curling',()=>{
    $('curlLeft').textContent=t('Stone ','Камень ')+Math.min(16,m.id+1)+' / 16'
  }
  function choice(title,text,items){
-   menu.hidden=false;menu.innerHTML='<small>NORDHEIM  /  '+t('ICE ARENA','ЛЕДОВАЯ АРЕНА')+'</small><h2>'+title+'</h2><p>'+text+'</p>'
+   menu.hidden=false;menu.dataset.mode=phase;menu.innerHTML=Winter.sportIcon('curl')+'<small>NORDHEIM  /  '+t('ICE ARENA','ЛЕДОВАЯ АРЕНА')+'</small><h2>'+title+'</h2><p>'+text+'</p>'
    items.forEach(([label,fn],i)=>{
      const b=document.createElement('button');b.textContent=label;if(!i)b.className='curlGo'
      b.onclick=()=>{menu.hidden=true;fn()};menu.append(b)
