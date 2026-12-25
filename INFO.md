@@ -2,6 +2,19 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Winter light, forest detail and athlete movement
+
+The Alpine, Nordic and sliding courses now have wind-shaped spruce crowns and young trees near the banks. Ski jumping and flying share the lighter spruce meshes. The three Blender tree models use 68, 184 and 592 triangles. Their proportions, tilt and rotation vary across the hillside. A small repeating weather texture drives drifting cloud shadows, snow relief and cloud cover. The sun casts warmer light across the piste, with blue fill in the shadows and increased light scatter in the distance.
+
+Both rinks use shared batches for overhead shafts and lamp glow. The skating tracks have stronger contrast in the ice reflections. Curling keeps a clear overhead tactical view, with the lighting effects in the perspective views. The ski jump's four light presets, the sliding track, clothing and equipment also have updated highlights. The lens uses the existing adaptive rendering pass.
+
+The Blender scenes include revised arm and leg shapes, hip weighting and a continuous waist-to-thigh mesh on the skater. Five action curves are sampled over frames 0 to 32 into motion.js. The game blends those values with terrain contact and the athlete's actual input for carving, pole pushes, takeoff, skating and running starts. Skaters recover the pushing leg and keep the supporting blade down. Long track uses the blade pivot under the ball of the foot. Curling sweepers shift their hips over the supporting foot as their shoulders follow the brush. Race rules, scoring, equipment stats and controls are unchanged.
+
+Use option 6 in Update Blender Models to export the saved actions locally. See Editing Blender Models.md for scene names. The exporter was checked by reopening the scenes and reproducing the motion data byte for byte.
+
+- Run node blade-contact.cjs to sample blade height and leg reach through 1,920 poses. Use node joint-sweep.cjs for 724 ski poses and node bi-contact.cjs for 2,848 ski contact samples.
+- The mobile-sized short track start went from 76 to 64 draw calls in the sampled main render. The giant slalom view at 165 m went from about 494,000 to 486,000 triangles. Scene counts depend on the camera and crowd. These measurements do not predict phone frame rates. Next, profile sustained play on an iPhone, especially at the biathlon grandstands and covered ice curves.
+
 ## Race equipment, snow and ice
 
 The Blender athletes have revised suit panels and proportions, with separate light responses for fabric and polished equipment. Alpine racers wear orange and turquoise, with matching sidecut skis, fasteners and boots. Biathlon adds a detailed wood stock, sight, ski fittings and a clearer back number. Both skating events have new boot straps and helmet details. The sliding sports use revised helmet finishes and the bob has a new rear panel finish and fasteners.
