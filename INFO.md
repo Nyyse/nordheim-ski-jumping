@@ -2,6 +2,23 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Carving, pole clearance, fitted equipment and powder
+
+The alpine skier now opens the tuck as the outside ski loads. The torso leans into the turn while the shoulders rotate toward the next gate. The inside glove drops and the outside glove comes forward. The upper body rises through the change of edges. All four disciplines use the same animation. Turn physics, controls, timing and equipment stats are unchanged.
+
+In biathlon, both pole plants now use the moving glove and the angle of the ski. A pole releases if the anchor would bring it across the body or ski. The elbow follows the stroke and the pole stays 1.56 m long after smoothing. The ski and pole tests cover both sides, manual and automatic strokes, tucks and the transition to both shooting positions.
+
+- Short track and speed skating share new Blender gloves with fitted cuffs, shaped palms, opposing thumbs and four curled fingers. The inside short-track glove reaches toward the ice. The resting long-track hand lies across the lower back.
+- Skeleton has separate forefoot plates, sprint pins and heel pads. Luge has smooth tapered boots with ankle straps and instep covers. The editable sources are NordheimArena.blend and art/singles.blend. Reopening and exporting both reproduced the packaged models byte for byte.
+- The piste and biathlon trail have deeper banks and wind-shaped relief with blue shading on the sheltered side. The trail's Blender snowbank sections share vertices at the joins. Powder mist and crystals use the same particle buffer. Jumping now binds the crystal map to the landing hill as well.
+- The equipment and clothing lighting uses small procedural HDR environment maps for the arena and outdoors. Each cube face is 48 pixels square. Sun highlights follow the key light. The maps are generated locally with no downloads or additional scene renders.
+
+### Checks and follow-up
+
+Run node joint-sweep.cjs for 724 alpine poses, node pole-clearance.cjs for 1,800 frames on skis plus both shooting transitions, node bi-contact.cjs for terrain contact and node blade-contact.cjs for 1,920 skating samples. In the full-load test the chest inclined 23.7° to either side. Both arms cleared the shafts in the sampled skiing sequence. The clearance test measures distances to body segments, so unusual inputs still warrant visual checks. Chromium and WebKit completed giant slalom, ski jumping, biathlon, short track and long track. Mobile-sized browser checks included all three sliding events and curling.
+
+Next, check sustained frame rate on a physical phone and review close turns, range entry and ski recovery from the chase camera. Browser emulation does not measure heat or sustained phone performance.
+
 ## Winter light, forest detail and athlete movement
 
 The Alpine, Nordic and sliding courses now have wind-shaped spruce crowns and young trees near the banks. Ski jumping and flying share the lighter spruce meshes. The three Blender tree models use 68, 184 and 592 triangles. Their proportions, tilt and rotation vary across the hillside. A small repeating weather texture drives drifting cloud shadows, snow relief and cloud cover. The sun casts warmer light across the piste, with blue fill in the shadows and increased light scatter in the distance.
