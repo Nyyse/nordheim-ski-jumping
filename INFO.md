@@ -2,6 +2,15 @@
 
 [Home](https://nyyse.github.io/nordheim-ski-jumping/) · [Speed skating](https://nyyse.github.io/nordheim-ski-jumping/?sport=ss) · [Short track](https://nyyse.github.io/nordheim-ski-jumping/?sport=st) · [Ski jumping](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump) · [Giant slalom](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs) · [Biathlon](https://nyyse.github.io/nordheim-ski-jumping/?sport=bi) · [Bobsleigh](https://nyyse.github.io/nordheim-ski-jumping/?sport=bob) · [Skeleton](https://nyyse.github.io/nordheim-ski-jumping/?sport=skel) · [Luge](https://nyyse.github.io/nordheim-ski-jumping/?sport=luge) · [Slalom with FPS](https://nyyse.github.io/nordheim-ski-jumping/?sport=gs&fps=1) · [Play with the FPS counter](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&fps=1)
 
+## Race equipment, snow and ice
+
+The Blender athletes have revised suit panels and proportions, with separate light responses for fabric and polished equipment. Alpine racers wear orange and turquoise, with matching sidecut skis, fasteners and boots. Biathlon adds a detailed wood stock, sight, ski fittings and a clearer back number. Both skating events have new boot straps and helmet details. The sliding sports use revised helmet finishes and the bob has a new rear panel finish and fasteners.
+
+- SnowKit reuses the frost texture for small packed ridges and softer glints. Alpine tracks follow each ski tail over the rendered surface and break in the air. Biathlon marks follow the loaded ski. The shared spruce models use three detail levels with shade baked into their vertex colours at load time.
+- The skating rink has a lit press level, softer crowd lighting, sharper reflections and skate shadows. The sliding track has finer runner scratches, stronger sled reflections and a slightly closer bobsleigh camera. The race rules, controls and physics are unchanged.
+- In the editable project, Update Blender Models now reads Resort.blend for option 1, bob.blend and singles.blend for 2 and 3, Nordic.blend for 4 and the Racer mesh in NordheimArena.blend for 5. The older snow.blend and biathlete.blend are inputs to earlier builds. The model shortcut preserves manual edits. Avoid regenerating a scene over edited work.
+- After packaging, run node finish-look.cjs preview for race screenshots and rendering counts. Set MOBILE=1 for the 844 × 390 layout. The contact test sampled 2,848 biathlon ski positions. Chromium and WebKit checks covered alpine skiing and both skating events. Next, compare sustained frame rates on phones around the biathlon crowds and the covered sliding curves.
+
 ## Ski flying, race HUD and sliding starts
 
 [Ski flying · K200 / HS225](https://nyyse.github.io/nordheim-ski-jumping/?sport=jump&hill=fly) is available beside HS140 in Ski Jumping. The hills share gear and settings. Each has its own distance record. The flying hill has a longer approach, landing profile, outrun and distance markers. Its K point scores 120 points and each metre is worth 1.2 points. Gate 6 compensation begins at 214 m. Competitors and the green line use the selected profile.
